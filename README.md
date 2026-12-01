@@ -22,12 +22,15 @@ Everything is listed in `content-manifest.json`:
 - `"bundle": false` → a Download button in the app; stays offline after downloading.
 - `"verify": true` → URL not yet confirmed; the build log lists anything that failed to download, and the app hides it.
 
+## Quran data
+`content/quran/` holds the Jamaat Arabic text, the three translations (with footnotes) and surah introductions,
+read from alislam.org's Quran reader by `.github/workflows/collect-quran.yml` and converted with
+`node scripts/import-quran.mjs <folder>`. Run that workflow again only if alislam.org updates its text.
+
 ## Still to do
-- Quran translation importers (`scripts/importers/<id>.mjs`) for the Jamaat's Urdu (Hazrat Mirza Tahir Ahmad rh), Tafseer-e-Sagheer and English (Maulawi Sher Ali ra) translations.
-- Confirm the PDF links marked `verify`.
-- Al Fazl Urdu sermon summary link pattern (`friday_sermon.ur_summary_url`).
+- Permanent signing key (before sharing the APK).
 - iOS build workflow (needs an Apple Developer account).
 
 ## Credits
-Quran Arabic text: Tanzil Project (tanzil.net), used unchanged under its terms of use.
+Quran text, translations and notes: alislam.org (Ahmadiyya Muslim Jamaat). Fallback Arabic text: Tanzil Project.
 Books and translations © Islam International Publications Ltd. / the Ahmadiyya Muslim Jamaat — distribution requires the Jamaat's permission.
