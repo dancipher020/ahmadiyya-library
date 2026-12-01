@@ -7,11 +7,9 @@ jobs:
       - name: Fonts used by alislam.org Quran reader
         run: |
           UA="AhmadiyyaLibraryBuild/1.0 (+https://github.com/${{ github.repository }})"
-          B=https://www.alislam.org/quran/app
-          curl -s -A "$UA" "$B/" -o page.html
-          grep -oE '(src|href)="[^"]+\.(js|css)"' page.html | cut -d'"' -f2 | sort -u | tee assets.txt
-          : > fonts.txt
-          for a in $(cat assets.txt); do case "$a" in http*) u="$a";; /*) u="https://www.alislam.org$a";; *) u="$B/$a";; esac
-            curl -s -A "$UA" "$u" | grep -oE "[A-Za-z0-9_./-]+\.(woff2|woff|ttf|otf)" >> fonts.txt; done
-          grep -oE "[A-Za-z0-9_./-]+\.(woff2|woff|ttf|otf)" page.html >> fonts.txt
-          sort -u fonts.txt
+          curl -s -A "$UA" https://www.alislam.org/quran/app/assets/index-XWOgGgb5.css -o a.css
+          curl -s -A "$UA" https://www.alislam.org/quran/app/assets/index-eQMbtUXG.js -o a.js
+          echo "== font-face blocks"; grep -oE "@font-face\{[^}]{0,400}\}" a.css | head -20
+          echo "== font-family names"; grep -oE "font-family:[^;}]{0,80}" a.css | sort | uniq -c | sort -rn | head -20
+          echo "== font urls in js"; grep -oE "https?://[^\"' )]+\.(woff2?|ttf|otf)[^\"' )]*" a.js | sort -u | head
+          grep -oE ".{60}(manzoor|Manzoor|MANZOOR|indopak|IndoPak).{60}" a.css a.js | head -10
