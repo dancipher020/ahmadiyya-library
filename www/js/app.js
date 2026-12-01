@@ -42,8 +42,8 @@ const plugin = name => window.Capacitor && window.Capacitor.Plugins && window.Ca
 
 const $view = document.getElementById("view"), $title = document.getElementById("title");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const urNum = n => S.lang === "ur" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
-const arNum = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const urNum = n => String(n);   // numbers are always shown as 1, 2, 3 …
+const arNum = n => String(n);
 const juzOf = (s, v) => { let j = 1; JUZ.forEach(([js, jv], i) => { if (s > js || (s === js && v >= toJamaatAyah(js, jv))) j = i + 1; }); return j; };
 
 const cache = {};
@@ -405,27 +405,66 @@ async function sectionView(id) {
     const title = S.lang === "ur" ? b.title_ur : b.title_en, other = S.lang === "ur" ? b.title_en : b.title_ur;
     const ready = b.bundled || dl[b.id];
     const action = ready
-      ? `<a class="btn" href="#/book/${b.id}">${t("open")}</a>`
-      : b.url ? `<button class="btn ghost" data-dl="${b.id}">${t("download")}</button>` : `<span class="sub">—</span>`;
+      ? `<a class="btn" href="#/book/${b.id}">${t("open")}</a>${dl[b.id] && !b.bundled ? `<button class="btn ghost" data-rm="${b.id}" aria-label="${t("remove")}">${ico("x")}</button>` : ""}`
+      : active[b.id] ? "" : b.url ? `<button class="btn ghost" data-dl="${b.id}">${ico("download")} ${t("download")}</button>` : `<span class="sub">—</span>`;
     return `<div class="item"><div class="grow"><div class="${S.lang === "ur" ? "ur" : ""}"><b>${esc(title)}</b></div>
       <div class="sub ${S.lang === "ur" ? "" : "ur"}" style="line-height:1.8">${esc(other)}</div>
-      ${ready ? `<div class="badge">✓ ${t("offline")}</div>` : ""}</div>${action}</div>`;
+      ${ready ? `<div class="badge">✓ ${t("offline")}</div>` : ""}<div data-prog="${b.id}"></div></div>${action}</div>`;
   }).join("")}</div>`;
   $view.querySelectorAll("[data-dl]").forEach(btn => btn.onclick = () => downloadBook(sec.books.find(b => b.id === btn.dataset.dl), btn, id));
+  $view.querySelectorAll("[data-rm]").forEach(btn => btn.onclick = () => { if (confirm(t("removeAsk"))) removeDownload(sec.books.find(b => b.id === btn.dataset.rm), id); });
+  Object.keys(active).forEach(showProgress);
 }
 
+// Downloads in progress: id -> { pct, received, total }. Rows on screen are updated live.
+const active = {};
+const mb = n => (n / 1048576).toFixed(n > 104857600 ? 0 : 1);
+function showProgress(id) {
+  const st = active[id]; const el = document.querySelector(`[data-prog="${id}"]`); if (!el || !st) return;
+  el.innerHTML = `<div class="prog"><i style="width:${st.pct ?? 2}%"></i></div>
+    <div class="sub">${t("downloading")} <span dir="ltr" style="unicode-bidi:isolate">${st.pct != null ? st.pct + "%" : ""} ${st.total ? `· ${mb(st.received)} / ${mb(st.total)} MB` : st.received ? `· ${mb(st.received)} MB` : ""}</span></div>`;
+}
 async function downloadBook(book, btn, secId) {
-  const FS = plugin("Filesystem");
+  const FS = plugin("Filesystem"), FT = plugin("FileTransfer");
   if (!isNative() || !FS) { alert("Downloads work inside the installed app."); return; }
-  btn.disabled = true; btn.textContent = t("downloading");
+  if (active[book.id]) return;
+  active[book.id] = { pct: 0, received: 0, total: 0 };
+  btn.closest(".item")?.querySelector("[data-prog]")?.removeAttribute("hidden");
+  btn.remove(); showProgress(book.id);
+  const path = `books/${book.id}.pdf`;
+  const onProgress = p => {
+    const total = p.contentLength || p.total || 0, got = p.bytes || p.loaded || 0;
+    active[book.id] = { received: got, total, pct: total ? Math.min(100, Math.round(got * 100 / total)) : null };
+    showProgress(book.id);
+  };
+  let listener;
   try {
-    const res = await FS.downloadFile({ url: book.url, path: `books/${book.id}.pdf`, directory: "DATA", recursive: true });
-    const dl = downloaded(); dl[book.id] = res.path || true; store.set("downloaded", dl);
-    sectionView(secId);
+    await FS.mkdir({ path: "books", directory: "DATA", recursive: true }).catch(() => {});
+    if (FT) {
+      const { uri } = await FS.getUri({ path, directory: "DATA" });
+      listener = await FT.addListener("progress", e => { if (!e.url || e.url === book.url) onProgress(e); });
+      await FT.downloadFile({ url: book.url, path: uri, progress: true });
+    } else {
+      listener = await FS.addListener("progress", e => { if (!e.url || e.url === book.url) onProgress(e); });
+      await FS.downloadFile({ url: book.url, path, directory: "DATA", recursive: true, progress: true });
+    }
+    const st = await FS.stat({ path, directory: "DATA" });
+    if (!st || st.size < 10000) throw new Error("file too small");
+    const dl = downloaded(); dl[book.id] = true; store.set("downloaded", dl);
+    toast(t("downloadDone"));
   } catch (e) {
-    btn.disabled = false; btn.textContent = t("download");
-    alert("Download failed. Check your internet connection and try again.");
+    await FS.deleteFile({ path, directory: "DATA" }).catch(() => {});
+    const msg = String(e?.message || e || "");
+    alert(`${t("downloadFailed")}\n\n${book.url}\n${msg.slice(0, 200)}`);
+  } finally {
+    listener?.remove?.(); delete active[book.id];
+    if (location.hash === `#/section/${secId}`) sectionView(secId);
   }
+}
+async function removeDownload(book, secId) {
+  const FS = plugin("Filesystem");
+  await FS?.deleteFile({ path: `books/${book.id}.pdf`, directory: "DATA" }).catch(() => {});
+  const dl = downloaded(); delete dl[book.id]; store.set("downloaded", dl); sectionView(secId);
 }
 
 async function bookUrl(book) {

@@ -37,7 +37,7 @@ export function datesLine(lang, date = new Date()) {
   for (const cal of ["islamic-umalqura", "islamic-civil"]) {
     try { if (new Intl.DateTimeFormat(`${loc}-u-ca-${cal}`).resolvedOptions().calendar === cal) { hijri = fmt(cal, { day: "numeric", month: "long", year: "numeric" }); break; } } catch {}
   }
-  const b = bikrami(date), U = "۰۱۲۳۴۵۶۷۸۹", n = x => lang === "ur" ? String(x).replace(/\d/g, d => U[d]) : String(x);
+  const b = bikrami(date), U = "۰۱۲۳۴۵۶۷۸۹", n = x => String(x).replace(/[۰-۹]/g, d => U.indexOf(d)).replace(/[٠-٩]/g, d => "٠١٢٣٤٥٦٧٨٩".indexOf(d));  // always 1, 2, 3 …
   const bik = lang === "ur" ? `${n(b.day)} ${BIKRAMI.ur[b.month]} ${n(b.year)} بکرمی` : `${b.day} ${BIKRAMI.en[b.month]} ${b.year} Bikrami`;
   const greg = new Intl.DateTimeFormat(loc, { weekday: "long", day: "numeric", month: "long", year: "numeric" }).format(date);
   return { hijri: n(hijri), bikrami: bik, gregorian: n(greg) };
