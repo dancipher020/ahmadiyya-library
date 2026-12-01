@@ -96,6 +96,10 @@ async function surahView(s, focus) {
   const n = jamaatAyahCount(s);
   let html = "";
   if (!arabic) html += `<div class="notice">${esc(t("notYet"))}</div>`;
+  if (!trs.length) html += `<div class="tabs" style="flex-wrap:wrap">
+      <a class="btn ghost ur" style="line-height:1.6" href="#/book/quran-urdu-tahir">${esc(t("trUrdu"))}</a>
+      <a class="btn ghost ur" style="line-height:1.6" href="#/book/tafseer-e-sagheer">${esc(t("trSagheer"))}</a>
+      <a class="btn ghost" href="#/book/quran-english-sherali">${esc(t("trEnglish"))}</a></div>`;
   for (let v = 1; v <= n; v++) {
     const isBism = hasSeparateBismillah(s) && v === 1;
     const std = hasSeparateBismillah(s) ? v - 1 : v;

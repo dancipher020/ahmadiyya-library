@@ -15,7 +15,7 @@ export const STR = {
     sermonNone: "No summary saved yet. Connect to the internet to fetch it.", summaryEn: "English", summaryUr: "اردو",
     refresh: "Refresh", savedOn: "Saved", source: "Source",
     searchQuran: "Search the Quran (Arabic, Urdu or English)", results: "results",
-    next: "Next prayer",
+    next: "Next prayer", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "English translation",
   },
   ur: {
     appName: "احمدیہ لائبریری", home: "ہوم", quran: "قرآن کریم", tafseer: "تفاسیر", "ruhani-khazain": "روحانی خزائن",
@@ -33,6 +33,6 @@ export const STR = {
     sermonNone: "ابھی کوئی خلاصہ محفوظ نہیں۔ انٹرنیٹ سے جُڑ کر حاصل کریں۔", summaryEn: "English", summaryUr: "اردو",
     refresh: "تازہ کریں", savedOn: "محفوظ شدہ", source: "ماخذ",
     searchQuran: "قرآن میں تلاش کریں (عربی، اردو یا انگریزی)", results: "نتائج",
-    next: "اگلی نماز",
+    next: "اگلی نماز", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "انگریزی ترجمہ",
   },
 };
