@@ -87,3 +87,4 @@ body.lang-ur .list .item, body.lang-ur label.field > span, body.lang-ur .hero sm
 body.lang-ur .hero .big:not([dir]) { font-family: var(--font-ur); font-size: 38px; line-height: 1.6; }
 body.lang-ur .times .item .grow { font-size: 20px; }
 .verse .tr .ur { font-size: 22px; }
+.sermon-body.ur p { line-height: 2.1; margin-bottom: 14px; }

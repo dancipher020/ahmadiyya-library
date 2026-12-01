@@ -273,7 +273,10 @@ function extractArticle(html) {
     const c = el.querySelectorAll(":scope > p").length;
     if (c > bestCount) { best = el; bestCount = c; }
   });
-  const title = doc.querySelector("h1")?.textContent.trim() || doc.title || "";
+  const isSite = x => !x || /^(al ?islam|alislam\.org)$/i.test(x) || x.length < 4;
+  const title = [...best.querySelectorAll("h1,h2,h3"), ...doc.querySelectorAll("h1,h2,h3")]
+    .map(h => h.textContent.replace(/\s+/g, " ").trim()).find(x => !isSite(x))
+    || doc.title.replace(/\s*[|–-]\s*Al ?Islam.*$/i, "").trim() || "Friday Sermon Summary";
   const paras = [...best.querySelectorAll("p")].map(p => p.textContent.trim()).filter(x => x.length > 1);
   return { title, paras };
 }
