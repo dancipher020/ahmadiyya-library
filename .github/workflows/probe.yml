@@ -10,7 +10,11 @@ jobs:
       - name: Probe
         run: |
           pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
-          mkdir -p /tmp/out && python tools/probe.py /tmp/out || true
+          mkdir -p /tmp/out
+          UA="AhmadiyyaLibraryBuild/1.0 (+https://github.com/${{ github.repository }})"
+          for u in "chapter/112:1-10" "chapter/2:1-12"; do
+            f=$(echo "$u" | tr '/:' '__'); curl -s -A "$UA" -w "%{http_code}" "https://api.readquran.app/$u" -o "/tmp/out/$f.json" > "/tmp/out/$f.status"; sleep 2
+          done
       - name: Save to 'probe' branch
         run: |
           cd /tmp/out && git init -q -b probe && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm probe
