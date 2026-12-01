@@ -14,8 +14,8 @@ export const STR = {
     sermonLoading: "Checking for this week's sermon…", sermonOffline: "You're offline. Showing the last saved summary.",
     sermonNone: "No summary saved yet. Connect to the internet to fetch it.", summaryEn: "English", summaryUr: "اردو",
     refresh: "Refresh", savedOn: "Saved", source: "Source",
-    searchQuran: "Search the Quran (Arabic, Urdu or English)", results: "results",
-    next: "Next prayer", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "English translation",
+    searchQuran: "Search the Quran and books", results: "results",
+    next: "Next prayer", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "English translation", juz: "Para", notify: "Prayer time reminders", notifyHint: "A notification at each prayer time, works offline", notifyDenied: "Please allow notifications for this app in your phone settings.", prayerTime: "Prayer time", continueReading: "Continue reading", books: "Books",
   },
   ur: {
     appName: "احمدیہ لائبریری", home: "ہوم", quran: "قرآن کریم", tafseer: "تفاسیر", "ruhani-khazain": "روحانی خزائن",
@@ -32,7 +32,7 @@ export const STR = {
     sermonLoading: "اس ہفتے کا خطبہ تلاش کیا جا رہا ہے…", sermonOffline: "آپ آف لائن ہیں۔ آخری محفوظ خلاصہ دکھایا جا رہا ہے۔",
     sermonNone: "ابھی کوئی خلاصہ محفوظ نہیں۔ انٹرنیٹ سے جُڑ کر حاصل کریں۔", summaryEn: "English", summaryUr: "اردو",
     refresh: "تازہ کریں", savedOn: "محفوظ شدہ", source: "ماخذ",
-    searchQuran: "قرآن میں تلاش کریں (عربی، اردو یا انگریزی)", results: "نتائج",
-    next: "اگلی نماز", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "انگریزی ترجمہ",
+    searchQuran: "قرآن اور کتب میں تلاش کریں", results: "نتائج",
+    next: "اگلی نماز", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "انگریزی ترجمہ", juz: "پارہ", notify: "نماز کی یاد دہانی", notifyHint: "ہر نماز کے وقت اطلاع، انٹرنیٹ کے بغیر", notifyDenied: "براہ کرم فون کی ترتیبات میں اس ایپ کے لیے اطلاعات کی اجازت دیں۔", prayerTime: "نماز کا وقت", continueReading: "تلاوت جاری رکھیں", books: "کتب",
   },
 };

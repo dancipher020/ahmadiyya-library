@@ -37,3 +37,14 @@ export const hasSeparateBismillah = (n) => n !== 1 && n !== 9;
 export const jamaatAyahCount = (n) => SURAHS[n - 1][2] + (hasSeparateBismillah(n) ? 1 : 0);
 // Convert Jamaat verse number -> standard (Tanzil) verse number. Returns 0 for the Bismillah verse.
 export const toStandardAyah = (s, v) => hasSeparateBismillah(s) ? v - 1 : v;
+
+// Start of each Juz (Para), in standard numbering [surah, ayah], with its Urdu name.
+export const JUZ = [
+  [1,1,"الٓمّٓ"],[2,142,"سَیَقُوْلُ"],[2,253,"تِلْکَ الرُّسُلُ"],[3,93,"لَنْ تَنَالُوْا"],[4,24,"وَالْمُحْصَنٰتُ"],[4,148,"لَا یُحِبُّ اللّٰہُ"],
+  [5,83,"وَاِذَا سَمِعُوْا"],[6,111,"وَلَوْ اَنَّنَا"],[7,88,"قَالَ الْمَلَاُ"],[8,41,"وَاعْلَمُوْا"],[9,93,"یَعْتَذِرُوْنَ"],[11,6,"وَمَا مِنْ دَآبَّۃٍ"],
+  [12,53,"وَمَاۤ اُبَرِّئُ"],[15,1,"رُبَمَا"],[17,1,"سُبْحٰنَ الَّذِیْۤ"],[18,75,"قَالَ اَلَمْ"],[21,1,"اِقْتَرَبَ لِلنَّاسِ"],[23,1,"قَدْ اَفْلَحَ"],
+  [25,21,"وَقَالَ الَّذِیْنَ"],[27,56,"اَمَّنْ خَلَقَ"],[29,46,"اُتْلُ مَاۤ اُوْحِیَ"],[33,31,"وَمَنْ یَّقْنُتْ"],[36,28,"وَمَا لِیَ"],[39,32,"فَمَنْ اَظْلَمُ"],
+  [41,47,"اِلَیْہِ یُرَدُّ"],[46,1,"حٰمٓ"],[51,31,"قَالَ فَمَا خَطْبُکُمْ"],[58,1,"قَدْ سَمِعَ اللّٰہُ"],[67,1,"تَبٰرَکَ الَّذِیْ"],[78,1,"عَمَّ یَتَسَآءَلُوْنَ"]
+];
+// Standard -> Jamaat verse number (Bismillah counted as verse 1, except in surahs 1 and 9)
+export const toJamaatAyah = (s, v) => hasSeparateBismillah(s) ? v + 1 : v;

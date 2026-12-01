@@ -48,11 +48,12 @@ jobs:
       - name: Create Android project
         run: |
           npx cap add android
+          npx capacitor-assets generate --android --iconBackgroundColor '#0f5132' --iconBackgroundColorDark '#0f5132' --splashBackgroundColor '#0f5132' --splashBackgroundColorDark '#0f5132' || echo "::warning::icon generation failed, using default icon"
           npx cap sync android
           # Keep PDFs uncompressed so they open fast, allow big builds, ask for location (prayer times/Qibla)
           sed -i 's/^android {/android {\n    androidResources { noCompress "pdf" }/' android/app/build.gradle
           echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
-          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
 
       - name: Signing key
         env:

@@ -1,5 +1,5 @@
 import { STR } from "./i18n.js";
-import { SURAHS, hasSeparateBismillah, jamaatAyahCount } from "./surahs.js";
+import { SURAHS, JUZ, hasSeparateBismillah, jamaatAyahCount, toJamaatAyah } from "./surahs.js";
 import { prayerTimes, formatTime, qiblaBearing, METHODS, CITIES } from "./prayer.js";
 
 /* ---------- state ---------- */
@@ -19,6 +19,8 @@ const plugin = name => window.Capacitor && window.Capacitor.Plugins && window.Ca
 const $view = document.getElementById("view"), $title = document.getElementById("title");
 const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const urNum = n => S.lang === "ur" ? String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]) : String(n);
+const arNum = n => String(n).replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d]);
+const juzOf = (s, v) => { let j = 1; JUZ.forEach(([js, jv], i) => { if (s > js || (s === js && v >= toJamaatAyah(js, jv))) j = i + 1; }); return j; };
 
 const cache = {};
 async function loadJSON(path) {
@@ -73,27 +75,55 @@ function nextPrayer() {
   const k = order.find(k => tm[k] > h) || "fajr";
   return { k, time: formatTime(tm[k], S.twelve) };
 }
+function hijri(d = new Date()) {
+  for (const cal of ["islamic-umalqura", "islamic-civil"]) {
+    try {
+      const loc = (S.lang === "ur" ? "ur-PK" : "en-GB") + "-u-ca-" + cal;
+      if (new Intl.DateTimeFormat(loc).resolvedOptions().calendar !== cal) continue;
+      return new Intl.DateTimeFormat(loc, { day: "numeric", month: "long", year: "numeric" }).format(d);
+    } catch {}
+  }
+  return "";
+}
 function home() {
   setTitle(t("appName"), { back: false });
   const np = nextPrayer();
+  const last = store.get("lastRead", null);
   $view.innerHTML = `
     <a class="hero" href="#/prayer" style="display:block;color:#fff;text-decoration:none">
+      <small>${esc(hijri())}</small><br>
       <small>${esc(t("next"))} · ${esc(S.loc.name)}</small>
       <div class="row"><div class="big">${esc(t(np.k))}</div><div class="big" dir="ltr">${esc(np.time)}</div></div>
     </a>
+    ${last && last.v ? `<a class="item continue" href="#/quran/${last.s}/${last.v}"><span class="star">📖</span>
+      <div class="grow"><div class="sub">${esc(t("continueReading"))}</div><b>${esc(SURAHS[last.s - 1][1])} ${urNum(last.s)}:${urNum(last.v)}</b></div>
+      <div class="ar" style="font-size:22px">${esc(SURAHS[last.s - 1][0])}</div></a>` : ""}
     <div class="grid">${TILES.map(([h, i, k]) => `<a class="tile" href="${h}"><i>${i}</i><b>${esc(t(k))}</b></a>`).join("")}</div>`;
 }
 
 /* ---------- Quran ---------- */
-async function surahList() {
+async function surahList(mode = store.get("quranTab", "surah")) {
   setTitle(t("quran"));
-  $view.innerHTML = `<div class="list">${SURAHS.map(([ar, en, , type], i) => `
+  store.set("quranTab", mode);
+  const tabs = `<div class="tabs"><button class="btn ${mode === "surah" ? "" : "ghost"}" data-m="surah">${t("surahs")}</button>
+    <button class="btn ${mode === "juz" ? "" : "ghost"}" data-m="juz">${t("juz")}</button></div>`;
+  if (mode === "juz") {
+    $view.innerHTML = tabs + `<div class="list">${JUZ.map(([js, jv, name], i) => `
+      <a class="item" href="#/quran/${js}/${toJamaatAyah(js, jv)}">
+        <div class="num"><span>${urNum(i + 1)}</span></div>
+        <div class="grow"><b>${t("juz")} ${urNum(i + 1)}</b><div class="sub">${esc(SURAHS[js - 1][1])} ${urNum(js)}:${urNum(toJamaatAyah(js, jv))}</div></div>
+        <div class="ar">${esc(name)}</div></a>`).join("")}</div>`;
+    $view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => surahList(b.dataset.m));
+    return;
+  }
+  $view.innerHTML = tabs + `<div class="list">${SURAHS.map(([ar, en, , type], i) => `
     <a class="item" href="#/quran/${i + 1}">
       <div class="num"><span>${urNum(i + 1)}</span></div>
       <div class="grow"><div><b>${esc(en)}</b></div>
         <div class="sub">${t(type === "M" ? "meccan" : "medinan")} · ${urNum(jamaatAyahCount(i + 1))} ${t("verses")}</div></div>
       <div class="ar">${esc(ar)}</div>
     </a>`).join("")}</div>`;
+  $view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => surahList(b.dataset.m));
 }
 
 async function loadTranslations() {
@@ -130,16 +160,21 @@ async function surahView(s, focus) {
       return txt ? `<div class="${tr.lang === "ur" ? "ur" : "en"}">${esc(txt)}</div>` : "";
     }).join("");
     html += `<div class="verse" id="v${v}">
-      <div class="meta"><span>${urNum(s)}:${urNum(v)}</span>
+      <div class="meta"><span>${urNum(s)}:${urNum(v)} · ${t("juz")} ${urNum(juzOf(s, v))}</span>
         <button class="star" data-key="${key}" data-label="${esc(en)} ${s}:${v}" aria-label="Bookmark">${marked ? "★" : "☆"}</button></div>
-      <div class="ar ${isBism ? "bismillah" : ""}">${esc(arText)}</div>
+      <div class="ar ${isBism ? "bismillah" : ""}">${esc(arText)}${arText ? ` <span class="ayah-end">﴿${arNum(v)}﴾</span>` : ""}</div>
       ${trHtml ? `<div class="tr">${trHtml}</div>` : ""}
     </div>`;
   }
   $view.innerHTML = html;
   $view.querySelectorAll(".star").forEach(b => b.onclick = () => toggleBookmark(b, `#/quran/${s}/${b.dataset.key.split(":")[2]}`));
-  store.set("lastRead", { s, en });
   if (focus) document.getElementById("v" + focus)?.scrollIntoView({ block: "start" });
+  // Remember the verse at the top of the screen, for "Continue reading"
+  const seen = new IntersectionObserver(entries => {
+    const top = entries.filter(e => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top)[0];
+    if (top) store.set("lastRead", { s, v: +top.target.id.slice(1), at: Date.now() });
+  }, { rootMargin: "0px 0px -70% 0px" });
+  $view.querySelectorAll(".verse").forEach(el => seen.observe(el));
 }
 
 function toggleBookmark(btn, href) {
@@ -233,21 +268,49 @@ function prayerView() {
     <label class="field"><span>${t("asrMethod")}</span><select id="asr">
       <option value="Hanafi" ${S.asr === "Hanafi" ? "selected" : ""}>${t("hanafi")}</option>
       <option value="Standard" ${S.asr === "Standard" ? "selected" : ""}>${t("standard")}</option></select></label>`;
-  $view.querySelector("#city").onchange = e => { const c = CITIES[+e.target.value]; if (c) { S.loc = c; save(); prayerView(); } };
-  $view.querySelector("#method").onchange = e => { S.method = e.target.value; save(); prayerView(); };
-  $view.querySelector("#asr").onchange = e => { S.asr = e.target.value; save(); prayerView(); };
+  $view.querySelector("#city").onchange = e => { const c = CITIES[+e.target.value]; if (c) { S.loc = c; save(); schedulePrayerReminders(); prayerView(); } };
+  $view.querySelector("#method").onchange = e => { S.method = e.target.value; save(); schedulePrayerReminders(); prayerView(); };
+  $view.querySelector("#asr").onchange = e => { S.asr = e.target.value; save(); schedulePrayerReminders(); prayerView(); };
   $view.querySelector("#gps").onclick = locate;
 }
 async function locate() {
   const Geo = plugin("Geolocation");
   const done = (lat, lng) => {
     S.loc = { name: `${lat.toFixed(3)}, ${lng.toFixed(3)}`, lat, lng, tz: -new Date().getTimezoneOffset() / 60 };
-    save(); route();
+    save(); schedulePrayerReminders(); route();
   };
   try {
     if (Geo) { const p = await Geo.getCurrentPosition({ timeout: 15000 }); return done(p.coords.latitude, p.coords.longitude); }
     navigator.geolocation.getCurrentPosition(p => done(p.coords.latitude, p.coords.longitude), () => alert("Location unavailable"));
   } catch { alert("Location unavailable"); }
+}
+
+/* ---------- Prayer reminders (local notifications, work offline) ---------- */
+async function schedulePrayerReminders() {
+  const LN = plugin("LocalNotifications");
+  if (!isNative() || !LN) return false;
+  try {
+    const pending = await LN.getPending();
+    if (pending.notifications?.length) await LN.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
+    if (!S.notify) return true;
+    let perm = await LN.checkPermissions();
+    if (perm.display !== "granted") perm = await LN.requestPermissions();
+    if (perm.display !== "granted") return false;
+    const now = new Date(), list = [];
+    for (let day = 0; day < 7; day++) {
+      const d = new Date(now.getFullYear(), now.getMonth(), now.getDate() + day);
+      const tm = prayerTimes(d, S.loc.lat, S.loc.lng, S.loc.tz, S);
+      ["fajr", "dhuhr", "asr", "maghrib", "isha"].forEach((k, i) => {
+        if (isNaN(tm[k])) return;
+        // prayer time is in the location's time zone; convert to an absolute moment
+        const at = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + (tm[k] - S.loc.tz) * 3600e3);
+        if (at > now) list.push({ id: day * 10 + i + 1, title: t(k), body: `${t("prayerTime")} · ${formatTime(tm[k], S.twelve)} · ${S.loc.name}`,
+          schedule: { at, allowWhileIdle: true } });
+      });
+    }
+    if (list.length) await LN.schedule({ notifications: list });
+    return true;
+  } catch { return false; }
 }
 
 /* ---------- Qibla ---------- */
@@ -377,6 +440,7 @@ async function searchView() {
   const $q = $view.querySelector("#q"), $res = $view.querySelector("#res");
   const arabic = await loadJSON("data/quran/ar.json");
   const meta = (await loadJSON("data/quran/index.json")) || { translations: [] };
+  const books = (await library()).sections.flatMap(sec => sec.books.map(b => ({ ...b, sec: sec.id })));
   const trs = [];
   for (const tr of meta.translations) { const d = await loadJSON(`data/quran/${tr.id}.json`); if (d) trs.push({ ...tr, verses: d.verses }); }
   let timer;
@@ -390,7 +454,13 @@ async function searchView() {
     for (const tr of trs) tr.verses.forEach((sv, si) => sv.forEach((v, vi) => {
       if (v && v.toLowerCase().includes(ql)) hits.push({ s: si + 1, v: vi + 1, text: v, cls: tr.lang === "ur" ? "ur" : "" });
     }));
-    $res.innerHTML = `<p class="sub">${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.slice(0, 200).map(h =>
+    const norm = x => stripHarakat(String(x || "")).toLowerCase();
+    const bookHits = books.filter(b => norm(b.title_en).includes(norm(q)) || norm(b.title_ur).includes(norm(q)) || norm(t(b.sec)).includes(norm(q)));
+    const dl = downloaded();
+    const booksHtml = bookHits.length ? `<p class="sub">${t("books")}</p><div class="list" style="margin-bottom:14px">${bookHits.slice(0, 30).map(b =>
+      `<a class="item" href="${b.bundled || dl[b.id] ? `#/book/${b.id}` : `#/section/${b.sec}`}"><span>📘</span><div class="grow">
+        <div class="${S.lang === "ur" ? "ur" : ""}">${esc(S.lang === "ur" ? b.title_ur : b.title_en)}</div><div class="sub">${esc(t(b.sec))}</div></div></a>`).join("")}</div>` : "";
+    $res.innerHTML = booksHtml + `<p class="sub">${t("quran")} · ${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.slice(0, 200).map(h =>
       `<a class="item search-hit" href="#/quran/${h.s}/${h.v}"><div class="grow"><div class="sub">${SURAHS[h.s - 1][1]} ${h.s}:${h.v}</div>
        <div class="${h.cls}" style="${h.cls === "ar" ? "font-size:22px" : ""}">${esc(h.text)}</div></div></a>`).join("")}</div>`;
   }
@@ -402,11 +472,18 @@ async function settingsView() {
   $view.innerHTML = `
     <label class="field"><span>${t("language")}</span><select id="lang">
       <option value="en" ${S.lang === "en" ? "selected" : ""}>English</option><option value="ur" ${S.lang === "ur" ? "selected" : ""}>اردو</option></select></label>
+    <label class="item list" style="margin:12px 0"><input type="checkbox" id="notify" ${S.notify ? "checked" : ""}>
+      <span class="grow">${t("notify")}<br><span class="sub">${t("notifyHint")}</span></span></label>
     <label class="field"><span>${t("arabicSize")}: ${S.arSize}px</span><input type="range" id="ars" min="20" max="44" value="${S.arSize}"></label>
     <div class="field"><span class="sub">${t("translations")}</span><div class="list">
       ${meta.translations.length ? meta.translations.map(tr => `<label class="item"><input type="checkbox" data-tr="${tr.id}" ${S.shownTr.includes(tr.id) ? "checked" : ""}>
         <span class="grow ${tr.lang === "ur" ? "ur" : ""}">${esc(tr.name)}</span></label>`).join("") : `<div class="item sub">${t("notYet")}</div>`}
     </div></div>`;
+  $view.querySelector("#notify").onchange = async e => {
+    S.notify = e.target.checked; save();
+    const ok = await schedulePrayerReminders();
+    if (S.notify && !ok && isNative()) { alert(t("notifyDenied")); }
+  };
   $view.querySelector("#lang").onchange = e => { S.lang = e.target.value; S.langChosen = true; save(); applyChrome(); settingsView(); };
   $view.querySelector("#ars").oninput = e => { S.arSize = +e.target.value; save(); applyChrome(); e.target.previousElementSibling.textContent = `${t("arabicSize")}: ${S.arSize}px`; };
   $view.querySelectorAll("[data-tr]").forEach(c => c.onchange = () => {
@@ -440,3 +517,4 @@ async function route() {
 window.addEventListener("hashchange", route);
 applyChrome();
 route();
+schedulePrayerReminders(); // keep the next 7 days of reminders topped up

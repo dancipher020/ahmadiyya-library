@@ -97,3 +97,6 @@ body.lang-ur .times .item .grow { font-size: 20px; }
 .lang-choice { font: inherit; font-size: 22px; padding: 16px; border-radius: var(--radius); border: 2px solid var(--green-2); background: var(--card); color: var(--green-2); cursor: pointer; }
 .lang-choice .ur { font-size: 30px; line-height: 1.8; }
 .lang-choice:active { background: var(--green-2); color: #fff; }
+
+.ayah-end { font-size: .85em; color: var(--green-2); white-space: nowrap; }
+.item.continue { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 14px; }
