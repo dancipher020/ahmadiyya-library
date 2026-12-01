@@ -3,6 +3,7 @@ import { SURAHS, JUZ, hasSeparateBismillah, jamaatAyahCount, toJamaatAyah } from
 import { prayerTimes, formatTime, qiblaBearing, METHODS, CITIES } from "./prayer.js";
 import { ico } from "./icons.js";
 import { skyScene } from "./sky.js";
+import { datesLine } from "./calendars.js";
 
 /* ---------- state ---------- */
 const store = {
@@ -10,10 +11,31 @@ const store = {
   set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} },
 };
 const S = Object.assign({
-  lang: "en", arSize: 28, shownTr: ["ur-tahir", "en-sherali"], method: "Karachi", asr: "Hanafi",
+  lang: "en", arSize: 28, shownTr: null, method: "Karachi", asr: "Hanafi",
   loc: CITIES[0], twelve: true,
 }, store.get("settings", {}));
 const save = () => store.set("settings", S);
+// Default translations: Urdu readers get the Urdu translation + Tafseer-e-Sagheer, English readers the English one.
+// Once someone ticks their own choice in Settings, that choice is kept.
+const DEFAULT_TR = { ur: ["ur-tahir", "ur-saghir"], en: ["en-sherali"] };
+if (!S.shownTr || !S.trCustom) S.shownTr = DEFAULT_TR[S.lang] || DEFAULT_TR.en;
+// Theme: "auto" = light from sunrise to Maghrib, dark at night (for the chosen city); or fixed light/dark
+function applyTheme() {
+  const theme = S.theme || "auto";
+  let dark = theme === "dark";
+  if (theme === "auto") {
+    try { const now = new Date(), tm = prayerTimes(now, S.loc.lat, S.loc.lng, S.loc.tz, S), h = now.getHours() + now.getMinutes() / 60;
+      dark = h < tm.sunrise || h >= tm.maghrib; } catch { dark = false; }
+  }
+  document.body.classList.toggle("dark", dark);
+  document.querySelector('meta[name="theme-color"]')?.setAttribute("content", dark ? "#0f1513" : "#0b4d33");
+}
+setInterval(applyTheme, 5 * 60 * 1000);
+function setLang(lang) {
+  S.lang = lang; S.langChosen = true;
+  if (!S.trCustom) S.shownTr = DEFAULT_TR[lang] || DEFAULT_TR.en;
+  save(); applyChrome();
+}
 const t = k => (STR[S.lang] && STR[S.lang][k]) || STR.en[k] || k;
 const isNative = () => !!(window.Capacitor && window.Capacitor.isNativePlatform && window.Capacitor.isNativePlatform());
 const plugin = name => window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins[name];
@@ -37,6 +59,7 @@ function applyChrome() {
   document.documentElement.style.setProperty("--ar-size", S.arSize + "px");
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
   document.querySelectorAll("[data-ico]").forEach(el => { if (!el.firstChild) el.innerHTML = ico(el.dataset.ico); });
+  applyTheme();
   const lb = document.getElementById("langBtn");
   if (lb) { lb.textContent = S.lang === "ur" ? "EN" : "اردو"; lb.classList.toggle("ur", S.lang !== "ur"); }
 }
@@ -51,7 +74,7 @@ document.getElementById("backBtn").onclick = () => history.length > 1 ? history.
 document.getElementById("searchBtn").onclick = () => location.hash = "#/search";
 // One-tap switch between the two interface languages
 const $langBtn = document.getElementById("langBtn");
-$langBtn.onclick = () => { S.lang = S.lang === "ur" ? "en" : "ur"; S.langChosen = true; save(); applyChrome(); route(); };
+$langBtn.onclick = () => { setLang(S.lang === "ur" ? "en" : "ur"); route(); };
 
 // First launch: choose the interface language
 function languagePicker() {
@@ -64,7 +87,7 @@ function languagePicker() {
       <p class="center sub" style="font-size:13px">You can change it any time from the button at the top.<br><span class="ur">زبان اوپر والے بٹن سے کسی بھی وقت بدلی جا سکتی ہے۔</span></p>
     </div>`;
   $view.querySelectorAll(".lang-choice").forEach(b => b.onclick = () => {
-    S.lang = b.dataset.l; S.langChosen = true; save(); applyChrome(); location.hash = "#/"; route();
+    setLang(b.dataset.l); location.hash = "#/"; route();
   });
 }
 
@@ -119,7 +142,9 @@ async function home() {
         <div class="grow"><div class="cd">${esc(t("next"))} · ${esc(S.loc.name)}</div>
           <div class="big"><span class="pname">${esc(t(np.k))}</span> &nbsp;<span dir="ltr" style="white-space:nowrap">${esc(np.time.replace(/ (AM|PM)$/, ""))}<small style="font-size:14px;font-weight:500"> ${esc((np.time.match(/AM|PM/) || [""])[0])}</small></span></div>
           <div class="cd">${esc(fmtLeft(np.left))}</div></div>
-        <div class="center cd" style="max-width:110px">${esc(hijri())}</div></a>
+        </a>
+      <div class="dates">${(() => { const d = datesLine(S.lang); return [["hijri", d.hijri], ["bikrami", d.bikrami], ["gregorian", d.gregorian.replace(/^[^,،]+[,،]\s*/, "")]]
+        .map(([k, v]) => `<div><span>${esc(t(k))}</span><b>${esc(v)}</b></div>`).join(""); })()}</div>
       <div class="times">${PRAYERS.map(k => `<div class="${k === np.k ? "on" : ""}"><span>${esc(t(k))}</span><b dir="ltr">${formatTime(np.tm[k], false)}</b></div>`).join("")}</div>
     </section>
     ${last && last.v ? `<a class="item" href="#/quran/${last.s}/${last.v}" style="margin-bottom:14px"><div class="num"><span>${urNum(last.s)}</span></div>
@@ -419,6 +444,7 @@ async function bookView(id, page) {
   if (!hasViewer) { $view.innerHTML = `<div class="notice">${esc(t("notYet"))} (PDF viewer)</div>`; return; }
   const src = await bookUrl(book);
   const lastPage = page || store.get("page:" + id, 1);
+  document.body.classList.add("reading"); $view.classList.remove("enter");
   $view.innerHTML = `<iframe class="pdf-frame" src="vendor/pdfjs/web/viewer.html?file=${encodeURIComponent(src)}#page=${lastPage}"></iframe>`;
   const frame = $view.querySelector("iframe");
   frame.onload = () => {
@@ -836,6 +862,8 @@ async function settingsView() {
   setTitle(t("settings"));
   const meta = (await loadJSON("data/quran/index.json")) || { translations: [] };
   $view.innerHTML = `
+    <div class="field"><span class="sub">${t("theme")}</span><div class="chips">${[["auto", "themeAuto"], ["light", "themeLight"], ["dark", "themeDark"]].map(([k, l]) =>
+      `<button class="chip ${(S.theme || "auto") === k ? "on" : ""}" data-theme="${k}">${t(l)}</button>`).join("")}</div></div>
     <label class="field"><span>${t("language")}</span><select id="lang">
       <option value="en" ${S.lang === "en" ? "selected" : ""}>English</option><option value="ur" ${S.lang === "ur" ? "selected" : ""}>اردو</option></select></label>
     <label class="item list switch-row" style="margin:12px 0">
@@ -851,10 +879,11 @@ async function settingsView() {
     const ok = await schedulePrayerReminders();
     if (S.notify && !ok && isNative()) { alert(t("notifyDenied")); }
   };
-  $view.querySelector("#lang").onchange = e => { S.lang = e.target.value; S.langChosen = true; save(); applyChrome(); settingsView(); };
+  $view.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => { S.theme = b.dataset.theme; save(); applyTheme(); settingsView(); });
+  $view.querySelector("#lang").onchange = e => { setLang(e.target.value); settingsView(); };
   $view.querySelector("#ars").oninput = e => { S.arSize = +e.target.value; save(); applyChrome(); e.target.previousElementSibling.textContent = `${t("arabicSize")}: ${S.arSize}px`; };
   $view.querySelectorAll("[data-tr]").forEach(c => c.onchange = () => {
-    S.shownTr = [...$view.querySelectorAll("[data-tr]:checked")].map(x => x.dataset.tr); save();
+    S.shownTr = [...$view.querySelectorAll("[data-tr]:checked")].map(x => x.dataset.tr); S.trCustom = true; save();
   });
 }
 
@@ -864,7 +893,7 @@ function notFound() { setTitle(""); $view.innerHTML = `<p class="center sub">404
 async function route() {
   if (orientHandler) { window.removeEventListener("deviceorientationabsolute", orientHandler); window.removeEventListener("deviceorientation", orientHandler); orientHandler = null; }
   clearInterval(ticker); closeSheet(); setExtra("");
-  document.body.classList.remove("home");
+  document.body.classList.remove("home", "reading");
   $view.classList.remove("enter"); void $view.offsetWidth; $view.classList.add("enter");
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
   const tab = { "": "home", quran: "quran", search: "search", bookmarks: "bookmarks", settings: "settings" }[parts[0] || ""];
