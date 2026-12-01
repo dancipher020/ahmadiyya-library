@@ -30,11 +30,14 @@ jobs:
         run: npm install
 
       - name: Bundle fonts and PDF viewer (offline)
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p www/vendor
           bash scripts/get-fonts.sh
-          PDFJS=$(curl -s https://api.github.com/repos/mozilla/pdf.js/releases/latest | grep -o 'https://[^"]*pdfjs-[^"]*-dist.zip' | grep -v legacy | head -1)
-          curl -sL "$PDFJS" -o pdfjs.zip && unzip -q pdfjs.zip -d www/vendor/pdfjs && rm pdfjs.zip
+          gh release download -R mozilla/pdf.js --pattern 'pdfjs-*-dist.zip' -D /tmp/pdfjs
+          unzip -q "$(ls /tmp/pdfjs/*.zip | grep -v legacy | head -1)" -d www/vendor/pdfjs
+          test -f www/vendor/pdfjs/web/viewer.html
 
       - name: Download content
         run: |

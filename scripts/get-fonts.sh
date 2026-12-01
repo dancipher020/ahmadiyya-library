@@ -8,19 +8,20 @@ ok() { [ -s "$1" ] && file "$1" | grep -qiE "TrueType|OpenType"; }
 # Urdu: Jameel Noori Nastaleeq (from the kamilmirza/Urdu-Fonts-Nastaliq release)
 if ! ok JameelNooriNastaleeq.ttf; then
   for tag in JameelNooriNastaliq_v2 JameelNooriNastaliq; do
-    for url in $(curl -s "https://api.github.com/repos/kamilmirza/Urdu-Fonts-Nastaliq/releases/tags/$tag" | grep -o '"browser_download_url": *"[^"]*"' | cut -d'"' -f4); do
-      rm -rf /tmp/jn && mkdir -p /tmp/jn && curl -sL "$url" -o /tmp/jn/a
-      if file /tmp/jn/a | grep -qi zip; then unzip -qo /tmp/jn/a -d /tmp/jn/x; else mkdir -p /tmp/jn/x && cp /tmp/jn/a /tmp/jn/x/a.ttf; fi
-      f=$(find /tmp/jn/x -iname '*.ttf' | grep -i jameel | grep -viE 'bold|kasheed' | head -1)
-      [ -z "$f" ] && f=$(find /tmp/jn/x -iname '*.ttf' | grep -viE 'bold|kasheed|roboto|noto' | head -1)
-      [ -n "$f" ] && cp "$f" JameelNooriNastaleeq.ttf && ok JameelNooriNastaleeq.ttf && break 2
-    done
+    rm -rf /tmp/jn && mkdir -p /tmp/jn/x
+    gh release download "$tag" -R kamilmirza/Urdu-Fonts-Nastaliq -D /tmp/jn || continue
+    for a in /tmp/jn/*; do [ -f "$a" ] || continue
+      if file "$a" | grep -qi zip; then unzip -qo "$a" -d /tmp/jn/x; else cp "$a" /tmp/jn/x/; fi; done
+    f=$(find /tmp/jn/x -iname '*.ttf' | grep -i jameel | grep -viE 'bold|kasheed' | head -1)
+    [ -z "$f" ] && f=$(find /tmp/jn/x -iname '*.ttf' | grep -viE 'bold|kasheed|roboto|noto' | head -1)
+    echo "Jameel candidates in $tag: $(find /tmp/jn/x -iname '*.ttf' | xargs -r -n1 basename | tr '\n' ' ')"
+    [ -n "$f" ] && cp "$f" JameelNooriNastaleeq.ttf && ok JameelNooriNastaleeq.ttf && break
   done
 fi
 
 # Arabic: PDMS Saleem QuranFont (publisher: PDMS / pakdata.com)
 if ! ok PDMS_Saleem_QuranFont.ttf; then
-  for url in "https://pakdata.com/download/PDMS_Saleem_QuranFont-signed.ttf" "http://www.pakdata.com/download/PDMS_Saleem_QuranFont-signed.ttf"; do
+  for url in "https://raw.githubusercontent.com/ShakesVision/QuranFont/master/pdms-saleem-quranfont.ttf" "https://pakdata.com/download/PDMS_Saleem_QuranFont-signed.ttf" "http://www.pakdata.com/download/PDMS_Saleem_QuranFont-signed.ttf"; do
     curl -sL "$url" -o PDMS_Saleem_QuranFont.ttf && ok PDMS_Saleem_QuranFont.ttf && break
     rm -f PDMS_Saleem_QuranFont.ttf
   done
