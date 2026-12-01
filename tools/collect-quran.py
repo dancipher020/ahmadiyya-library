@@ -30,7 +30,12 @@ async def main():
                 have = sum(1 for (c, _) in verses if c == s)
                 if have >= need: break
                 stall = stall + 1 if have == last else 0; last = have
-                await pg.mouse.wheel(0, 4000); await pg.wait_for_timeout(1200)
+                # scroll whichever element holds the verse list to its end, like a reader reaching the bottom
+                await pg.evaluate("""() => { const els = [document.scrollingElement, ...document.querySelectorAll('*')];
+                    for (const el of els) { if (!el) continue; const st = getComputedStyle(el).overflowY;
+                      if (el === document.scrollingElement || ((st === 'auto' || st === 'scroll') && el.scrollHeight > el.clientHeight + 50))
+                        el.scrollTop = el.scrollHeight; } }""")
+                await pg.mouse.move(600, 800); await pg.mouse.wheel(0, 3000); await pg.wait_for_timeout(1500)
             got = sorted([v for (c, _), v in verses.items() if c == s], key=lambda v: v["v"])
             (out / f"{s:03d}.json").write_text(json.dumps({"intro": intros.get(s), "verses": got}, ensure_ascii=False))
             print(f"surah {s}: {len(got)}/{need} verses", flush=True)
