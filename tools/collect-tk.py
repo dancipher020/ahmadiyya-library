@@ -42,6 +42,10 @@ async def main():
             (out / f"vol-{v:02d}.json").write_text(json.dumps({"volume": v, "bookId": book_id, "total": total,
                 "pages": [got[k] for k in sorted(got)]}, ensure_ascii=False))
             print(f"volume {v}: {len(got)}/{total} pages ({book_id})", flush=True)
+            if not toc:  # table of contents (all volumes), loaded when the TOC panel is opened
+                try:
+                    await pg.get_by_text("TOC", exact=True).first.click(timeout=8000); await pg.wait_for_timeout(3000)
+                except Exception: pass
         if toc: (out / "toc.json").write_text(json.dumps(toc["all"], ensure_ascii=False))
         await b.close()
 asyncio.run(main())
