@@ -114,6 +114,7 @@ async function surahList(mode = store.get("quranTab", "surah")) {
         <div class="grow"><b>${t("juz")} ${urNum(i + 1)}</b><div class="sub">${esc(SURAHS[js - 1][1])} ${urNum(js)}:${urNum(toJamaatAyah(js, jv))}</div></div>
         <div class="ar">${esc(name)}</div></a>`).join("")}</div>`;
     $view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => surahList(b.dataset.m));
+    window.scrollTo(0, 0);
     return;
   }
   $view.innerHTML = tabs + `<div class="list">${SURAHS.map(([ar, en, , type], i) => `
@@ -124,6 +125,7 @@ async function surahList(mode = store.get("quranTab", "surah")) {
       <div class="ar">${esc(ar)}</div>
     </a>`).join("")}</div>`;
   $view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => surahList(b.dataset.m));
+  window.scrollTo(0, 0);
 }
 
 async function loadTranslations() {
@@ -472,8 +474,9 @@ async function settingsView() {
   $view.innerHTML = `
     <label class="field"><span>${t("language")}</span><select id="lang">
       <option value="en" ${S.lang === "en" ? "selected" : ""}>English</option><option value="ur" ${S.lang === "ur" ? "selected" : ""}>اردو</option></select></label>
-    <label class="item list" style="margin:12px 0"><input type="checkbox" id="notify" ${S.notify ? "checked" : ""}>
-      <span class="grow">${t("notify")}<br><span class="sub">${t("notifyHint")}</span></span></label>
+    <label class="item list switch-row" style="margin:12px 0">
+      <span class="grow">${t("notify")}<br><span class="sub">${t("notifyHint")}</span></span>
+      <input type="checkbox" class="switch" id="notify" ${S.notify ? "checked" : ""}></label>
     <label class="field"><span>${t("arabicSize")}: ${S.arSize}px</span><input type="range" id="ars" min="20" max="44" value="${S.arSize}"></label>
     <div class="field"><span class="sub">${t("translations")}</span><div class="list">
       ${meta.translations.length ? meta.translations.map(tr => `<label class="item"><input type="checkbox" data-tr="${tr.id}" ${S.shownTr.includes(tr.id) ? "checked" : ""}>
