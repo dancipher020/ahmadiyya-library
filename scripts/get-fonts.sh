@@ -12,9 +12,12 @@ if ! ok JameelNooriNastaleeq.ttf; then
     gh release download "$tag" -R kamilmirza/Urdu-Fonts-Nastaliq -D /tmp/jn || continue
     for a in /tmp/jn/*; do [ -f "$a" ] || continue
       if file "$a" | grep -qi zip; then unzip -qo "$a" -d /tmp/jn/x; else cp "$a" /tmp/jn/x/; fi; done
-    f=$(find /tmp/jn/x -iname '*.ttf' | grep -i jameel | grep -viE 'bold|kasheed' | head -1)
-    [ -z "$f" ] && f=$(find /tmp/jn/x -iname '*.ttf' | grep -viE 'bold|kasheed|roboto|noto' | head -1)
-    echo "Jameel candidates in $tag: $(find /tmp/jn/x -iname '*.ttf' | xargs -r -n1 basename | tr '\n' ' ')"
+    # Pick by the font's internal family name (Magisk zips rename files to system-font names)
+    f=""; for c in $(find /tmp/jn/x -iname '*.ttf'); do
+      fam=$(fc-scan --format "%{family} %{style}\n" "$c" 2>/dev/null | head -1)
+      echo "  $(basename "$c"): $fam"
+      if echo "$fam" | grep -qi jameel && ! echo "$fam" | grep -qiE 'bold|kasheed'; then f="$c"; fi
+    done
     [ -n "$f" ] && cp "$f" JameelNooriNastaleeq.ttf && ok JameelNooriNastaleeq.ttf && break
   done
 fi
