@@ -4,13 +4,13 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Check recent Fridays
+      - name: Check sources
         run: |
-          for w in 0 1 2 3 4 5; do
-            d=$(date -d "last friday -$((w*7)) days" +%Y%m%d)
-            for p in FSS FSJ; do for l in UR EN; do
-              u="https://files.alislam.cloud/fs/$p$d-$l.pdf"
-              echo "$(curl -s -o /dev/null -I -w '%{http_code}' "$u") $u"; sleep 1
-            done; done
-          done
-          echo "$(curl -s -o /dev/null -I -w '%{http_code}' https://files.alislam.cloud/urdu/pdf/Khazinatud-Dua.pdf) Khazinatud-Dua"
+          F="https://alfazl.com/category/hadhrat-khalifatul-masih-khamis/khulasa-khutba-jummah/feed/"
+          curl -sL "$F" -o feed.xml; echo "feed: $(wc -c < feed.xml) bytes"
+          grep -o '<title>[^<]*</title>' feed.xml | head -4
+          grep -o '<link>[^<]*</link>' feed.xml | head -3
+          echo "content:encoded items: $(grep -c '<content:encoded>' feed.xml)"
+          sed -n '/<item>/,/<\/item>/p' feed.xml | head -c 1500; echo
+          for w in 0 1 2; do d=$(date -d "last friday -$((w*7)) days" +%Y-%m-%d)
+            u="https://www.alislam.org/friday-sermon/$d.html"; echo "$(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"; sleep 1; done
