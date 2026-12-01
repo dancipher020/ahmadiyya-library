@@ -96,13 +96,15 @@ function hijri(d = new Date()) {
   }
   return "";
 }
+// Well-known verses for "Verse of the day" (standard numbering; converted to the Jamaat's)
+const DAILY = [[2,153],[2,186],[2,255],[2,286],[3,8],[3,103],[3,190],[4,36],[7,23],[13,28],[14,7],[16,90],[17,23],[17,24],[20,114],[21,87],
+  [23,1],[25,63],[29,69],[33,56],[39,53],[40,60],[49,10],[49,13],[55,13],[59,22],[65,2],[65,3],[94,5],[94,6],[103,3],[112,1],[2,201],[3,139],[8,46],[24,35]];
 async function verseOfDay() {
   const ar = await loadJSON("data/quran/ar.json"); if (!ar) return null;
   const tr = await loadJSON(`data/quran/${S.lang === "ur" ? "ur-tahir" : "en-sherali"}.json`);
-  let n = Math.floor(Date.now() / 864e5) * 7919 % 6348, s = 0;
-  while (n >= ar[s].length) { n -= ar[s].length; s++; }
-  if (hasSeparateBismillah(s + 1) && n === 0) n = 1;
-  return { s: s + 1, v: n + 1, ar: ar[s][n], tr: tr?.verses?.[s]?.[n] || "" };
+  const [s0, v0] = DAILY[Math.floor(Date.now() / 864e5) % DAILY.length];
+  const s = s0, v = toJamaatAyah(s0, v0);
+  return { s, v, ar: ar[s - 1][v - 1], tr: tr?.verses?.[s - 1]?.[v - 1] || "" };
 }
 async function home() {
   setTitle(t("appName"), { back: false });
@@ -112,7 +114,7 @@ async function home() {
     <section class="hero">
       <a class="prayer-card" href="#/prayer">
         <div class="grow"><div class="cd">${esc(t("next"))} · ${esc(S.loc.name)}</div>
-          <div class="big"><span class="pname">${esc(t(np.k))}</span> &nbsp;<span dir="ltr">${esc(np.time)}</span></div>
+          <div class="big"><span class="pname">${esc(t(np.k))}</span> &nbsp;<span dir="ltr" style="white-space:nowrap">${esc(np.time.replace(/ (AM|PM)$/, ""))}<small style="font-size:14px;font-weight:500"> ${esc((np.time.match(/AM|PM/) || [""])[0])}</small></span></div>
           <div class="cd">${esc(fmtLeft(np.left))}</div></div>
         <div class="center cd" style="max-width:110px">${esc(hijri())}</div></a>
       <div class="times">${PRAYERS.map(k => `<div class="${k === np.k ? "on" : ""}"><span>${esc(t(k))}</span><b dir="ltr">${formatTime(np.tm[k], false)}</b></div>`).join("")}</div>
@@ -124,7 +126,7 @@ async function home() {
     ${vod ? `<a class="card" href="#/quran/${vod.s}/${vod.v}" style="display:block;color:inherit;text-decoration:none">
       <div class="row"><b class="grow ${S.lang === "ur" ? "ur" : ""}" style="color:var(--g2)">${esc(t("verseOfDay"))}</b><span class="sub">${urNum(vod.s)}:${urNum(vod.v)}</span></div>
       <div class="ar" style="font-size:24px">${esc(vod.ar)}</div>
-      <div class="${S.lang === "ur" ? "ur" : ""}" style="color:var(--muted)">${escItalic(vod.tr)}</div></a>` : ""}`;
+      <div class="${S.lang === "ur" ? "ur" : "en"}" style="color:var(--muted)">${escItalic(noMarks(vod.tr))}</div></a>` : ""}`;
   stagger($view);
 }
 
@@ -193,7 +195,7 @@ async function topicView(id) {
 async function verseRows(list, mark) {
   const ar = await loadJSON("data/quran/ar.json");
   const tr = await loadJSON(`data/quran/${S.lang === "ur" ? "ur-tahir" : "en-sherali"}.json`);
-  return list.map(([s, v]) => { const a = ar?.[s - 1]?.[v - 1] || "", x = tr?.verses?.[s - 1]?.[v - 1] || "";
+  return list.map(([s, v]) => { const a = ar?.[s - 1]?.[v - 1] || "", x = noMarks(tr?.verses?.[s - 1]?.[v - 1] || "");
     return `<a class="item" href="#/quran/${s}/${v}" style="display:block"><div class="row"><span class="sub grow">${esc(SURAHS[s - 1][1])} · ${urNum(s)}:${urNum(v)}</span>${mark ? `<span class="chip" style="padding:0 8px">${esc(mark)}</span>` : ""}</div>
       <div class="ar" style="font-size:21px;line-height:1.8">${esc(a)}</div>
       <div class="${S.lang === "ur" ? "ur" : ""}" style="color:var(--muted);font-size:${S.lang === "ur" ? "16px" : "14px"}">${escItalic(x.length > 160 ? x.slice(0, 160) + "…" : x)}</div></a>`; }).join("");
@@ -298,6 +300,7 @@ function safeHtml(html) {
 }
 // "text[4] more[5]" -> text with tappable note markers
 // keep the translators' italics (words supplied for clarity) — everything else stays plain text
+const noMarks = x => String(x || "").replace(/\[[^\]]{1,4}\]/g, "");
 const escItalic = x => esc(x).replace(/&lt;(\/?)(i|em|b)&gt;/g, "<$1$2>");
 function withNoteMarkers(text, notes, key) {
   if (!notes || !notes.length) return escItalic(text);

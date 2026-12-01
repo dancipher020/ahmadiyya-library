@@ -191,3 +191,5 @@ body.lang-ur .sec { font-family: var(--font-ur); font-size: 15px; }
 .ai-card { background: linear-gradient(135deg, #eef8f2, #fdf9ec); }
 @media (prefers-color-scheme: dark) { .ai-card { background: linear-gradient(135deg, #17271f, #262212); } }
 .searchbox input, .searchbox input:focus { border: 0; outline: none; box-shadow: none; }
+.verse .tr .en, .en { direction: ltr; text-align: left; }
+.prayer-card .big { white-space: nowrap; }
