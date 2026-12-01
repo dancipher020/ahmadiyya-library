@@ -140,11 +140,10 @@
       "books": [
         {
           "id": "duaiya-khazain-ur",
-          "title_en": "Duaiya Khazain (Urdu)",
-          "title_ur": "دعائیہ خزائن",
+          "title_en": "Khazinatud Dua (Urdu)",
+          "title_ur": "خزینۃ الدعا",
           "bundle": true,
-          "url": "",
-          "verify": true
+          "url": "https://files.alislam.cloud/urdu/pdf/Khazinatud-Dua.pdf"
         },
         {
           "id": "treasure-house-of-prayers",
@@ -157,9 +156,15 @@
     }
   ],
   "friday_sermon": {
-    "en_summary_url": "https://www.alislam.org/friday-sermon/{YYYY}-{MM}-{DD}.html",
-    "en_summary_pdf": "https://files.alislam.cloud/fs/FSJ{YYYY}{MM}{DD}-EN.pdf",
-    "ur_summary_url": "",
-    "_ur_note": "Al Fazl khulasa — exact URL pattern still to be confirmed"
+    "en": {
+      "type": "html",
+      "url": "https://www.alislam.org/friday-sermon/{YYYY}-{MM}-{DD}.html",
+      "source": "alislam.org"
+    },
+    "ur": {
+      "type": "rss",
+      "url": "https://alfazl.com/category/hadhrat-khalifatul-masih-khamis/khulasa-khutba-jummah/feed/",
+      "source": "الفضل انٹرنیشنل"
+    }
   }
 }

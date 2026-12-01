@@ -45,9 +45,7 @@ if (process.argv[1] === new URL(import.meta.url).pathname) {
   };
   fs.mkdirSync(path.join(root, "www", "data"), { recursive: true });
   fs.writeFileSync(path.join(root, "www", "data", "library.json"), JSON.stringify(library));
-  const fsCfg = manifest.friday_sermon;
-  fs.writeFileSync(path.join(root, "www", "data", "sermon-config.json"),
-    JSON.stringify({ en_summary_url: fsCfg.en_summary_url, ur_summary_url: fsCfg.ur_summary_url }));
+  fs.writeFileSync(path.join(root, "www", "data", "sermon-config.json"), JSON.stringify(manifest.friday_sermon));
   const n = library.sections.reduce((a, s) => a + s.books.length, 0);
   console.log(`library.json: ${library.sections.length} sections, ${n} books`);
   report.forEach(r => console.warn(r));

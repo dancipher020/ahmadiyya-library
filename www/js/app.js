@@ -278,22 +278,42 @@ function extractArticle(html) {
   return { title, paras };
 }
 
+function htmlToParas(html) {
+  const doc = new DOMParser().parseFromString(html, "text/html");
+  doc.querySelectorAll("script,style,img,figure,iframe").forEach(n => n.remove());
+  return [...doc.querySelectorAll("p,h2,h3,li")].map(p => p.textContent.replace(/\s+/g, " ").trim()).filter(x => x.length > 1);
+}
+
 async function fetchSermon(lang) {
-  const cfg = (await loadJSON("data/sermon-config.json")) || {};
-  const pattern = lang === "ur" ? cfg.ur_summary_url : cfg.en_summary_url;
-  if (!pattern) return null;
-  for (const d of recentFridays()) {
-    const url = fill(pattern, d);
-    try {
+  const cfg = ((await loadJSON("data/sermon-config.json")) || {})[lang];
+  if (!cfg) return null;
+  try {
+    if (cfg.type === "rss") {
+      // Latest item of the publisher's RSS feed (full text is in <content:encoded>)
+      const r = await fetch(cfg.url, { cache: "no-store" });
+      if (!r.ok) return null;
+      const xml = new DOMParser().parseFromString(await r.text(), "text/xml");
+      const item = xml.querySelector("item");
+      if (!item) return null;
+      const enc = item.getElementsByTagNameNS("http://purl.org/rss/1.0/modules/content/", "encoded")[0];
+      const paras = htmlToParas(enc ? enc.textContent : (item.querySelector("description")?.textContent || ""));
+      const pub = new Date(item.querySelector("pubDate")?.textContent || Date.now());
+      const rec = { title: item.querySelector("title")?.textContent.trim() || "", paras, url: item.querySelector("link")?.textContent.trim() || cfg.url,
+        date: pub.toISOString().slice(0, 10), source: cfg.source, savedAt: Date.now() };
+      if (rec.paras.length) { store.set("sermon:" + lang, rec); return rec; }
+      return null;
+    }
+    for (const d of recentFridays()) {
+      const url = fill(cfg.url, d);
       const r = await fetch(url, { cache: "no-store" });
       if (!r.ok) continue;
       const art = extractArticle(await r.text());
       if (art.paras.length < 3) continue;
-      const rec = { ...art, url, date: d.toISOString().slice(0, 10), savedAt: Date.now() };
+      const rec = { ...art, url, date: d.toISOString().slice(0, 10), source: cfg.source, savedAt: Date.now() };
       store.set("sermon:" + lang, rec);
       return rec;
-    } catch { /* offline or blocked: try older / fall back to cache */ }
-  }
+    }
+  } catch { /* offline: caller falls back to the saved copy */ }
   return null;
 }
 
@@ -307,7 +327,7 @@ async function sermonView(lang = S.lang) {
       ${note ? `<div class="notice">${esc(note)}</div>` : ""}
       ${rec ? `<div class="sermon-body ${lang === "ur" ? "ur" : ""}">
           <h2 style="margin-top:0;font-size:19px">${esc(rec.title)}</h2>
-          <p class="sub">${esc(rec.date)} · <a href="${esc(rec.url)}" target="_blank" rel="noopener">${t("source")}</a></p>
+          <p class="sub">${esc(rec.date)} · ${t("source")}: <a href="${esc(rec.url)}" target="_blank" rel="noopener">${esc(rec.source || "")}</a></p>
           ${rec.paras.map(p => `<p>${esc(p)}</p>`).join("")}</div>` : ""}`;
     $view.querySelectorAll("[data-l]").forEach(b => b.onclick = () => sermonView(b.dataset.l));
     $view.querySelector("#rf").onclick = () => sermonView(lang);
