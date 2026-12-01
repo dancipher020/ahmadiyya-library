@@ -1,16 +1,17 @@
-name: Check sermon summary links
+name: Check sources
 on: workflow_dispatch
 jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Check sources
+      - name: Fonts used by alislam.org Quran reader
         run: |
-          F="https://alfazl.com/category/hadhrat-khalifatul-masih-khamis/khulasa-khutba-jummah/feed/"
-          curl -sL "$F" -o feed.xml; echo "feed: $(wc -c < feed.xml) bytes"
-          grep -o '<title>[^<]*</title>' feed.xml | head -4
-          grep -o '<link>[^<]*</link>' feed.xml | head -3
-          echo "content:encoded items: $(grep -c '<content:encoded>' feed.xml)"
-          sed -n '/<item>/,/<\/item>/p' feed.xml | head -c 1500; echo
-          for w in 0 1 2; do d=$(date -d "last friday -$((w*7)) days" +%Y-%m-%d)
-            u="https://www.alislam.org/friday-sermon/$d.html"; echo "$(curl -s -o /dev/null -L -w '%{http_code}' "$u") $u"; sleep 1; done
+          UA="AhmadiyyaLibraryBuild/1.0 (+https://github.com/${{ github.repository }})"
+          B=https://www.alislam.org/quran/app
+          curl -s -A "$UA" "$B/" -o page.html
+          grep -oE '(src|href)="[^"]+\.(js|css)"' page.html | cut -d'"' -f2 | sort -u | tee assets.txt
+          : > fonts.txt
+          for a in $(cat assets.txt); do case "$a" in http*) u="$a";; /*) u="https://www.alislam.org$a";; *) u="$B/$a";; esac
+            curl -s -A "$UA" "$u" | grep -oE "[A-Za-z0-9_./-]+\.(woff2|woff|ttf|otf)" >> fonts.txt; done
+          grep -oE "[A-Za-z0-9_./-]+\.(woff2|woff|ttf|otf)" page.html >> fonts.txt
+          sort -u fonts.txt
