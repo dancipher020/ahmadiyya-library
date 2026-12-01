@@ -2,6 +2,7 @@ import { STR } from "./i18n.js";
 import { SURAHS, JUZ, hasSeparateBismillah, jamaatAyahCount, toJamaatAyah } from "./surahs.js";
 import { prayerTimes, formatTime, qiblaBearing, METHODS, CITIES } from "./prayer.js";
 import { ico } from "./icons.js";
+import { skyScene } from "./sky.js";
 
 /* ---------- state ---------- */
 const store = {
@@ -110,8 +111,10 @@ async function home() {
   setTitle(t("appName"), { back: false });
   document.body.classList.add("home");
   const np = nextPrayer(), last = store.get("lastRead", null), vod = await verseOfDay();
+  const sky = skyScene(np.tm);
+  document.body.style.setProperty("--skyTop", sky.top);
   $view.innerHTML = `
-    <section class="hero">
+    <section class="hero">${sky.html}
       <a class="prayer-card" href="#/prayer">
         <div class="grow"><div class="cd">${esc(t("next"))} · ${esc(S.loc.name)}</div>
           <div class="big"><span class="pname">${esc(t(np.k))}</span> &nbsp;<span dir="ltr" style="white-space:nowrap">${esc(np.time.replace(/ (AM|PM)$/, ""))}<small style="font-size:14px;font-weight:500"> ${esc((np.time.match(/AM|PM/) || [""])[0])}</small></span></div>
@@ -128,6 +131,12 @@ async function home() {
       <div class="ar" style="font-size:24px">${esc(vod.ar)}</div>
       <div class="${S.lang === "ur" ? "ur" : "en"}" style="color:var(--muted)">${escItalic(noMarks(vod.tr))}</div></a>` : ""}`;
   stagger($view);
+  clearInterval(ticker);
+  ticker = setInterval(() => { if (document.body.classList.contains("home") && !document.querySelector(".sheet")) {
+    const x = nextPrayer(), sk = skyScene(x.tm), cur = $view.querySelector(".hero .sky");
+    if (cur) { cur.outerHTML = sk.html; document.body.style.setProperty("--skyTop", sk.top); }
+    const cd = $view.querySelectorAll(".prayer-card .cd")[1]; if (cd) cd.textContent = fmtLeft(x.left);
+  } }, 60000);
 }
 
 /* ---------- Quran ---------- */

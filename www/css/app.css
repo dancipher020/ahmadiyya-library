@@ -193,3 +193,28 @@ body.lang-ur .sec { font-family: var(--font-ur); font-size: 15px; }
 .searchbox input, .searchbox input:focus { border: 0; outline: none; box-shadow: none; }
 .verse .tr .en, .en { direction: ltr; text-align: left; }
 .prayer-card .big { white-space: nowrap; }
+
+/* ---- living sky on the home screen ---- */
+body.home #topbar { background: var(--skyTop, var(--g1)); transition: background 1s; }
+.hero { position: relative; overflow: hidden; background: none; }
+.hero > *:not(.sky) { position: relative; z-index: 1; }
+.sky { position: absolute; inset: 0; z-index: 0; background: linear-gradient(180deg, var(--top), var(--bottom)); transition: background 1.5s; }
+.hero .prayer-card { background: rgba(0, 20, 30, .22); border-color: rgba(255,255,255,.22); backdrop-filter: blur(2px); }
+.hero, .hero .times { text-shadow: 0 1px 3px rgba(0,0,0,.35); }
+.sun { position: absolute; width: var(--sz); height: var(--sz); margin: calc(var(--sz) / -2); border-radius: 50%;
+  background: radial-gradient(circle, var(--c1) 0 45%, var(--c2) 70%); box-shadow: 0 0 30px 12px color-mix(in srgb, var(--c2) 45%, transparent);
+  animation: sunGlow 6s ease-in-out infinite; }
+@keyframes sunGlow { 50% { box-shadow: 0 0 40px 18px color-mix(in srgb, var(--c2) 35%, transparent); } }
+.moon { position: absolute; width: 34px; height: 34px; margin: -17px; filter: drop-shadow(0 0 10px rgba(255, 248, 210, .55)); animation: floaty 8s ease-in-out infinite; }
+.moon svg { width: 100%; height: 100%; }
+.star { position: absolute; width: var(--s); height: var(--s); border-radius: 50%; background: #fff; opacity: .8; animation: twinkle 3.5s ease-in-out infinite; }
+@keyframes twinkle { 50% { opacity: .15; transform: scale(.6); } }
+@keyframes floaty { 50% { transform: translateY(-3px); } }
+.bird { position: absolute; left: -10%; width: var(--w); height: calc(var(--w) * .45); overflow: visible; animation: fly linear infinite; }
+.bird .wing { fill: none; stroke: rgba(255,255,255,.92); stroke-width: 1.8; stroke-linecap: round; transform-origin: 12px 6px; animation: flap .6s ease-in-out infinite alternate; }
+@keyframes fly { from { transform: translate(-10vw, 0); } 50% { transform: translate(55vw, -10px); } to { transform: translate(125vw, 4px); } }
+@keyframes flap { from { transform: scaleY(1); } to { transform: scaleY(-.35); } }
+.skyline { position: absolute; left: 0; right: 0; bottom: 0; width: 100%; height: 46px; }
+body.lang-ur .bird { animation-direction: reverse; }
+@media (prefers-reduced-motion: reduce) { .bird, .star, .sun, .moon, .bird .wing { animation: none !important; } }
+.hero { padding-top: 92px; }
