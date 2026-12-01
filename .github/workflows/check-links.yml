@@ -4,12 +4,12 @@ jobs:
   check:
     runs-on: ubuntu-latest
     steps:
-      - name: Fonts used by alislam.org Quran reader
+      - uses: actions/checkout@v4
+      - name: Check every downloadable book link
         run: |
-          UA="AhmadiyyaLibraryBuild/1.0 (+https://github.com/${{ github.repository }})"
-          curl -s -A "$UA" https://www.alislam.org/quran/app/assets/index-XWOgGgb5.css -o a.css
-          curl -s -A "$UA" https://www.alislam.org/quran/app/assets/index-eQMbtUXG.js -o a.js
-          echo "== font-face blocks"; grep -oE "@font-face\{[^}]{0,400}\}" a.css | head -20
-          echo "== font-family names"; grep -oE "font-family:[^;}]{0,80}" a.css | sort | uniq -c | sort -rn | head -20
-          echo "== font urls in js"; grep -oE "https?://[^\"' )]+\.(woff2?|ttf|otf)[^\"' )]*" a.js | sort -u | head
-          grep -oE ".{60}(manzoor|Manzoor|MANZOOR|indopak|IndoPak).{60}" a.css a.js | head -10
+          while read id url; do
+            [ -z "$id" ] && continue
+            r=$(curl -s -o /dev/null -I -L --max-time 30 -w '%{http_code} %{size_download} %{url_effective}' "$url")
+            len=$(curl -s -I -L --max-time 30 "$url" | grep -i '^content-length' | tail -1 | tr -d '\r' | awk '{print $2}')
+            echo "$id ${r%% *} ${len:-?} $url"; sleep 1
+          done < tools/download-urls.txt
