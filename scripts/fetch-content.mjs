@@ -76,8 +76,15 @@ async function books() {
   console.log(`Books bundled: ${(total / 1e9).toFixed(2)} GB`);
 }
 
-try { await quranArabic(); } catch (e) { problems.push(`Quran Arabic: ${e.message}`); }
-await quranTranslations();
+// Jamaat Quran data (Arabic, translations, notes, intros) collected from alislam.org's reader, kept in content/quran/
+const jamaatDir = path.join(root, "content", "quran");
+if (fs.existsSync(path.join(jamaatDir, "index.json"))) {
+  for (const f of fs.readdirSync(jamaatDir)) fs.copyFileSync(path.join(jamaatDir, f), out(`data/quran/${f}`));
+  console.log("✓ Quran: Jamaat text and translations from content/quran");
+} else {
+  try { await quranArabic(); } catch (e) { problems.push(`Quran Arabic: ${e.message}`); }
+  await quranTranslations();
+}
 if (!process.argv.includes("--no-books")) await books();
 
 if (problems.length) {

@@ -133,7 +133,7 @@ async function loadTranslations() {
   const out = [];
   for (const tr of meta.translations.filter(x => S.shownTr.includes(x.id))) {
     const d = await loadJSON(`data/quran/${tr.id}.json`);
-    if (d) out.push({ ...tr, verses: d.verses });
+    if (d) out.push({ ...tr, verses: d.verses, notes: d.notes || [] });
   }
   return out;
 }
@@ -142,12 +142,17 @@ async function surahView(s, focus) {
   const [ar, en] = SURAHS[s - 1];
   setTitle(`${s}. ${en}  ${ar}`);
   $view.innerHTML = `<p class="center sub">…</p>`;
+  const meta = (await loadJSON("data/quran/index.json")) || {};
+  const jamaat = meta.numbering === "jamaat";
   const arabic = await loadJSON("data/quran/ar.json");
   const trs = await loadTranslations();
+  const intro = jamaat ? (await loadJSON("data/quran/intros.json"))?.[s - 1] : null;
   const bm = store.get("bookmarks", []);
   const n = jamaatAyahCount(s);
   let html = "";
   if (!arabic) html += `<div class="notice">${esc(t("notYet"))}</div>`;
+  const introHtml = intro && (S.lang === "ur" ? intro.ur || intro.en : intro.en || intro.ur);
+  if (introHtml) html += `<details class="intro ${S.lang === "ur" && intro.ur ? "ur" : ""}"><summary>${t("introduction")}</summary>${safeHtml(introHtml)}</details>`;
   if (!trs.length) html += `<div class="tabs" style="flex-wrap:wrap">
       <a class="btn ghost ur" style="line-height:1.6" href="#/book/quran-urdu-tahir">${esc(t("trUrdu"))}</a>
       <a class="btn ghost ur" style="line-height:1.6" href="#/book/tafseer-e-sagheer">${esc(t("trSagheer"))}</a>
@@ -155,20 +160,28 @@ async function surahView(s, focus) {
   for (let v = 1; v <= n; v++) {
     const isBism = hasSeparateBismillah(s) && v === 1;
     const std = hasSeparateBismillah(s) ? v - 1 : v;
-    const arText = arabic ? (isBism ? arabic[0][0] : arabic[s - 1][std - 1]) : "";
+    const arText = !arabic ? "" : jamaat ? (arabic[s - 1][v - 1] || "") : (isBism ? arabic[0][0] : arabic[s - 1][std - 1]);
     const key = `q:${s}:${v}`, marked = bm.some(b => b.key === key);
-    const trHtml = trs.map(tr => {
+    const trHtml = trs.map((tr, ti) => {
       const txt = tr.verses?.[s - 1]?.[v - 1];
-      return txt ? `<div class="${tr.lang === "ur" ? "ur" : "en"}">${esc(txt)}</div>` : "";
+      const notes = tr.notes?.[s - 1]?.[v - 1] || null;
+      if (!txt) return "";
+      const k = `${ti}-${v}`;
+      return `<div class="${tr.lang === "ur" ? "ur" : "en"}">${withNoteMarkers(txt, notes, k)}
+        ${notes ? `<div class="notes" id="n${k}" hidden>${notes.map(([r, h]) => `<div class="note" data-r="${esc(r)}"><b>${esc(r)}</b> ${safeHtml(h)}</div>`).join("")}</div>` : ""}</div>`;
     }).join("");
     html += `<div class="verse" id="v${v}">
       <div class="meta"><span>${urNum(s)}:${urNum(v)} · ${t("juz")} ${urNum(juzOf(s, v))}</span>
-        <button class="star" data-key="${key}" data-label="${esc(en)} ${s}:${v}" aria-label="Bookmark">${marked ? "★" : "☆"}</button></div>
+        <button class="star" data-key="${key}" data-label="${esc(SURAHS[s - 1][1])} ${s}:${v}" aria-label="Bookmark">${marked ? "★" : "☆"}</button></div>
       <div class="ar ${isBism ? "bismillah" : ""}">${esc(arText)}${arText ? ` <span class="ayah-end">﴿${arNum(v)}﴾</span>` : ""}</div>
       ${trHtml ? `<div class="tr">${trHtml}</div>` : ""}
     </div>`;
   }
   $view.innerHTML = html;
+  $view.querySelectorAll(".fn").forEach(b => b.onclick = () => {
+    const box = document.getElementById("n" + b.dataset.k); if (!box) return;
+    box.hidden = false; box.querySelectorAll(".note").forEach(nn => nn.classList.toggle("on", nn.dataset.r === b.dataset.r));
+  });
   $view.querySelectorAll(".star").forEach(b => b.onclick = () => toggleBookmark(b, `#/quran/${s}/${b.dataset.key.split(":")[2]}`));
   if (focus) document.getElementById("v" + focus)?.scrollIntoView({ block: "start" });
   // Remember the verse at the top of the screen, for "Continue reading"
@@ -177,6 +190,25 @@ async function surahView(s, focus) {
     if (top) store.set("lastRead", { s, v: +top.target.id.slice(1), at: Date.now() });
   }, { rootMargin: "0px 0px -70% 0px" });
   $view.querySelectorAll(".verse").forEach(el => seen.observe(el));
+}
+
+function safeHtml(html) {
+  const doc = new DOMParser().parseFromString(`<div>${html || ""}</div>`, "text/html");
+  const walk = node => [...node.childNodes].map(n => {
+    if (n.nodeType === 3) return esc(n.textContent);
+    if (n.nodeType !== 1) return "";
+    const tag = n.tagName.toLowerCase(), inner = walk(n);
+    if (["p", "br", "i", "b", "em", "strong", "h3", "h4", "ul", "ol", "li", "sup"].includes(tag)) return tag === "br" ? "<br>" : `<${tag}>${inner}</${tag}>`;
+    if (tag === "span" && n.classList.contains("quranic")) return `<span class="quranic">${inner}</span>`;
+    return inner;
+  }).join("");
+  return walk(doc.body.firstChild);
+}
+// "text[4] more[5]" -> text with tappable note markers
+function withNoteMarkers(text, notes, key) {
+  if (!notes || !notes.length) return esc(text);
+  const refs = new Set(notes.map(n => n[0]));
+  return esc(text).replace(/\[([^\]]{1,4})\]/g, (m, r) => refs.has(r) ? `<button class="fn" data-k="${key}" data-r="${esc(r)}">${esc(r)}</button>` : m);
 }
 
 function toggleBookmark(btn, href) {
@@ -435,7 +467,11 @@ function bookmarksView() {
     : `<p class="center sub">${t("noBookmarks")}</p>`;
 }
 
-const stripHarakat = s => s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـ]/g, "").replace(/[أإآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ۃ/g, "ة");
+// Ignore diacritics and Arabic/Urdu letter-shape differences when searching
+const stripHarakat = s => s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـٴ‌‍]/g, "")
+  .replace(/[أإآٱ]/g, "ا").replace(/[يىی]/g, "ی").replace(/[هةۃھ]/g, "ہ")
+  .replace(/[كک]/g, "ک").replace(/ؤ/g, "و")
+  .replace(/[ا]/g, "").replace(/\s+/g, " "); // alif written full or as a small (dagger) alif: ignore both
 async function searchView() {
   setTitle(t("search"));
   $view.innerHTML = `<input type="search" id="q" placeholder="${esc(t("searchQuran"))}" autofocus><div id="res" style="margin-top:12px"></div>`;
@@ -451,7 +487,7 @@ async function searchView() {
     const q = $q.value.trim(); if (q.length < 2) { $res.innerHTML = ""; return; }
     const hits = [], qa = stripHarakat(q), ql = q.toLowerCase();
     if (arabic) arabic.forEach((sv, si) => sv.forEach((v, vi) => {
-      if (stripHarakat(v).includes(qa)) hits.push({ s: si + 1, v: hasSeparateBismillah(si + 1) ? vi + 2 : vi + 1, text: v, cls: "ar" });
+      if (stripHarakat(v).includes(qa)) hits.push({ s: si + 1, v: meta.numbering === "jamaat" || !hasSeparateBismillah(si + 1) ? vi + 1 : vi + 2, text: v, cls: "ar" });
     }));
     for (const tr of trs) tr.verses.forEach((sv, si) => sv.forEach((v, vi) => {
       if (v && v.toLowerCase().includes(ql)) hits.push({ s: si + 1, v: vi + 1, text: v, cls: tr.lang === "ur" ? "ur" : "" });
