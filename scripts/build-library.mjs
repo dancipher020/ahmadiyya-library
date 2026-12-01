@@ -17,13 +17,14 @@ export function expandBooks(sec) {
       if (g.skip?.includes(n)) continue;
       const NN = String(n).padStart(2, "0");
       books.push({
-        id: `${sec.id}-${NN}`,
+        id: `${g.id_prefix || sec.id}-${NN}`,
         title_en: g.title_en.replace("{N}", n),
         title_ur: g.title_ur.replace("{N}", n.toString().replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d])),
         bundle: g.bundle, url: g.url_pattern.replace("{NN}", NN), verify: g.verify,
       });
     }
-    const vol = b => { const m = b.id.match(new RegExp(`^${sec.id}-(\\d+)$`)); return m ? +m[1] : 1e9; };
+    const pre = g.id_prefix || sec.id;
+    const vol = b => { const m = b.id.match(new RegExp(`^${pre}-(\\d+)$`)); return m ? +m[1] : (b.id.startsWith('quran-') || b.id === 'tafseer-e-sagheer' ? -1 : 1e9); };
     books.sort((a, b) => vol(a) - vol(b));
   }
   return books;

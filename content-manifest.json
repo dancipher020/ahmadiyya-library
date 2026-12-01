@@ -1,51 +1,158 @@
 {
   "_note": "Every book the app knows about. bundle=true -> downloaded at build time and packed inside the APK. bundle=false -> 'Download' button in the app, kept offline after that. URLs marked verify=true still need checking against alislam.org.",
   "quran": {
-    "arabic": { "source": "https://tanzil.net/pub/download/index.php?quranType=simple&outType=txt-2&agree=true", "license": "Tanzil Quran Text (simple, with diacritics), used verbatim" },
+    "arabic": {
+      "source": "https://tanzil.net/pub/download/index.php?quranType=simple&outType=txt-2&agree=true",
+      "license": "Tanzil Quran Text (simple, with diacritics), used verbatim"
+    },
     "translations": [
-      { "id": "ur-tahir", "lang": "ur", "name": "اردو ترجمہ — حضرت مرزا طاہر احمدؒ", "source": "alislam", "verify": true },
-      { "id": "ur-saghir", "lang": "ur", "name": "تفسیرِ صغیر — حضرت مرزا بشیر الدین محمود احمدؓ", "source": "alislam", "verify": true },
-      { "id": "en-sherali", "lang": "en", "name": "English — Maulawi Sher Ali (ra)", "source": "alislam", "verify": true }
-    ]
+      {
+        "id": "ur-tahir",
+        "lang": "ur",
+        "name": "اردو ترجمہ — حضرت مرزا طاہر احمدؒ",
+        "source": "alislam",
+        "verify": true
+      },
+      {
+        "id": "ur-saghir",
+        "lang": "ur",
+        "name": "تفسیرِ صغیر — حضرت مرزا بشیر الدین محمود احمدؓ",
+        "source": "alislam",
+        "verify": true
+      },
+      {
+        "id": "en-sherali",
+        "lang": "en",
+        "name": "English — Maulawi Sher Ali (ra)",
+        "source": "alislam",
+        "verify": true
+      }
+    ],
+    "_translations_note": "Verse-by-verse translations need data access from the alislam.org / readquran.app team. Until then the translations are in the library as PDFs."
   },
   "sections": [
     {
-      "id": "tafseer", "title_en": "Tafseer", "title_ur": "تفاسیر",
+      "id": "tafseer",
+      "title_en": "Tafseer",
+      "title_ur": "تفاسیر",
       "books": [
-        { "id": "tafseer-e-sagheer", "title_en": "Tafseer-e-Sagheer", "title_ur": "تفسیرِ صغیر", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafseer-e-Sagheer.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-01", "title_en": "Tafseer-e-Kabir Vol 1", "title_ur": "تفسیرِ کبیر جلد ۱", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-01.pdf" },
-        { "id": "tafseer-e-kabir-02", "title_en": "Tafseer-e-Kabir Vol 2", "title_ur": "تفسیرِ کبیر جلد ۲", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-02.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-03", "title_en": "Tafseer-e-Kabir Vol 3", "title_ur": "تفسیرِ کبیر جلد ۳", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-03.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-04", "title_en": "Tafseer-e-Kabir Vol 4", "title_ur": "تفسیرِ کبیر جلد ۴", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-04.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-05", "title_en": "Tafseer-e-Kabir Vol 5", "title_ur": "تفسیرِ کبیر جلد ۵", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-05.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-06", "title_en": "Tafseer-e-Kabir Vol 6", "title_ur": "تفسیرِ کبیر جلد ۶", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-06.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-07", "title_en": "Tafseer-e-Kabir Vol 7", "title_ur": "تفسیرِ کبیر جلد ۷", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-07.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-08", "title_en": "Tafseer-e-Kabir Vol 8", "title_ur": "تفسیرِ کبیر جلد ۸", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-08.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-09", "title_en": "Tafseer-e-Kabir Vol 9", "title_ur": "تفسیرِ کبیر جلد ۹", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-09.pdf", "verify": true },
-        { "id": "tafseer-e-kabir-10", "title_en": "Tafseer-e-Kabir Vol 10", "title_ur": "تفسیرِ کبیر جلد ۱۰", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-10.pdf", "verify": true },
-        { "id": "five-volume-commentary", "title_en": "Five Volume Commentary", "title_ur": "انگریزی تفسیر (پانچ جلدیں)", "bundle": false, "url": "", "verify": true }
-      ]
-    },
-    {
-      "id": "ruhani-khazain", "title_en": "Ruhani Khazain", "title_ur": "روحانی خزائن",
-      "books": [
-        { "id": "ruhani-khazain-22", "title_en": "Vol 22 — Haqiqatul Wahi", "title_ur": "جلد ۲۲ — حقیقۃ الوحی", "bundle": true, "url": "https://files.alislam.cloud/urdu/pdf/Ruhani-Khazain-Vol-22.pdf", "verify": true },
-        { "id": "haqiqatul-wahi-en", "title_en": "Haqiqatul Wahi (English)", "title_ur": "حقیقۃ الوحی (انگریزی)", "bundle": true, "url": "", "verify": true }
+        {
+          "id": "quran-urdu-tahir",
+          "title_en": "Holy Quran — Urdu translation (Hazrat Mirza Tahir Ahmad rh)",
+          "title_ur": "قرآن کریم اردو ترجمہ — حضرت مرزا طاہر احمدؒ",
+          "bundle": true,
+          "url": "https://files.alislam.cloud/pdf/Holy-Quran-Urdu.pdf"
+        },
+        {
+          "id": "quran-english-sherali",
+          "title_en": "Holy Quran — English (Maulawi Sher Ali ra)",
+          "title_ur": "قرآن کریم انگریزی ترجمہ — مولوی شیر علیؓ",
+          "bundle": true,
+          "url": "https://files.alislam.cloud/pdf/Holy-Quran-English.pdf"
+        },
+        {
+          "id": "tafseer-e-sagheer",
+          "title_en": "Tafseer-e-Sagheer",
+          "title_ur": "تفسیرِ صغیر",
+          "bundle": true,
+          "url": "https://files.alislam.cloud/pdf/Urdu-Tafseer-Sagheer.pdf"
+        },
+        {
+          "id": "five-volume-commentary",
+          "title_en": "Five Volume Commentary",
+          "title_ur": "انگریزی تفسیر (پانچ جلدیں)",
+          "bundle": false,
+          "url": "",
+          "verify": true
+        }
       ],
-      "generate": { "from": 1, "to": 23, "skip": [22], "bundle": false, "url_pattern": "https://files.alislam.cloud/urdu/pdf/Ruhani-Khazain-Vol-{NN}.pdf", "title_en": "Vol {N}", "title_ur": "جلد {N}", "verify": true }
+      "generate": {
+        "from": 1,
+        "to": 15,
+        "skip": [],
+        "bundle": true,
+        "url_pattern": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-{NN}.pdf",
+        "title_en": "Tafseer-e-Kabir Vol {N}",
+        "title_ur": "تفسیرِ کبیر جلد {N}",
+        "id_prefix": "tafseer-e-kabir"
+      }
     },
     {
-      "id": "hadith", "title_en": "Hadith", "title_ur": "احادیث",
+      "id": "ruhani-khazain",
+      "title_en": "Ruhani Khazain",
+      "title_ur": "روحانی خزائن",
       "books": [
-        { "id": "hadiqatus-salihin", "title_en": "Hadiqatus Salihin", "title_ur": "حدیقۃ الصالحین", "bundle": true, "url": "", "verify": true },
-        { "id": "bukhari-urdu-jamaat", "title_en": "Sahih Bukhari (Jamaat translation & commentary)", "title_ur": "صحیح بخاری مع ترجمہ و شرح", "bundle": true, "url": "", "verify": true }
+        {
+          "id": "ruhani-khazain-22",
+          "title_en": "Vol 22 — Haqiqatul Wahi",
+          "title_ur": "جلد ۲۲ — حقیقۃ الوحی",
+          "bundle": true,
+          "url": "https://files.alislam.cloud/urdu/pdf/Ruhani-Khazain-Vol-22.pdf"
+        },
+        {
+          "id": "haqiqatul-wahi-en",
+          "title_en": "Haqiqatul Wahi (English)",
+          "title_ur": "حقیقۃ الوحی (انگریزی)",
+          "bundle": true,
+          "url": "",
+          "verify": true
+        }
+      ],
+      "generate": {
+        "from": 1,
+        "to": 23,
+        "skip": [
+          22
+        ],
+        "bundle": false,
+        "url_pattern": "https://files.alislam.cloud/urdu/pdf/Ruhani-Khazain-Vol-{NN}.pdf",
+        "title_en": "Vol {N}",
+        "title_ur": "جلد {N}"
+      }
+    },
+    {
+      "id": "hadith",
+      "title_en": "Hadith",
+      "title_ur": "احادیث",
+      "books": [
+        {
+          "id": "hadiqatus-salihin",
+          "title_en": "Hadiqatus Salihin",
+          "title_ur": "حدیقۃ الصالحین",
+          "bundle": true,
+          "url": "",
+          "verify": true
+        },
+        {
+          "id": "bukhari-urdu-jamaat",
+          "title_en": "Sahih Bukhari (Jamaat translation & commentary)",
+          "title_ur": "صحیح بخاری مع ترجمہ و شرح",
+          "bundle": true,
+          "url": "",
+          "verify": true
+        }
       ]
     },
     {
-      "id": "duas", "title_en": "Duas", "title_ur": "دعائیں",
+      "id": "duas",
+      "title_en": "Duas",
+      "title_ur": "دعائیں",
       "books": [
-        { "id": "duaiya-khazain-ur", "title_en": "Duaiya Khazain (Urdu)", "title_ur": "دعائیہ خزائن", "bundle": true, "url": "", "verify": true },
-        { "id": "treasure-house-of-prayers", "title_en": "Treasure House of Prayers", "title_ur": "دعائیہ خزائن (انگریزی)", "bundle": true, "url": "https://files.alislam.cloud/pdf/Treasure-House-of-Prayers.pdf" }
+        {
+          "id": "duaiya-khazain-ur",
+          "title_en": "Duaiya Khazain (Urdu)",
+          "title_ur": "دعائیہ خزائن",
+          "bundle": true,
+          "url": "",
+          "verify": true
+        },
+        {
+          "id": "treasure-house-of-prayers",
+          "title_en": "Treasure House of Prayers",
+          "title_ur": "دعائیہ خزائن (انگریزی)",
+          "bundle": true,
+          "url": "https://files.alislam.cloud/pdf/Treasure-House-of-Prayers.pdf"
+        }
       ]
     }
   ],
