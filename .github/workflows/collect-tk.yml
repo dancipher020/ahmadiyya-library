@@ -1,0 +1,27 @@
+name: Collect Tafseer-e-Kabir text
+on:
+  workflow_dispatch:
+    inputs:
+      volumes: { description: "Comma list of volumes (1-15), or 'inspect'", default: "inspect" }
+permissions:
+  contents: write
+jobs:
+  collect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 350
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read library pages
+        run: |
+          mkdir -p /tmp/tk
+          UA="AhmadiyyaLibraryBuild/1.0 (+https://github.com/${{ github.repository }})"
+          if [ "${{ github.event.inputs.volumes }}" = "inspect" ]; then
+            for pg in 1 5 20; do curl -s -A "$UA" -w "%{http_code}\n" -o /tmp/tk/v15-p$pg.html "https://new.alislam.org/library/books/quran-urdu-tafseer-e-kabeer-15?page=$pg"; sleep 2; done
+            ls -la /tmp/tk
+          else
+            python3 tools/collect-tk.py /tmp/tk "${{ github.event.inputs.volumes }}"
+          fi
+      - name: Save to 'tk-data' branch
+        run: |
+          cd /tmp/tk && git init -q -b tk-data && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "tk data"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" tk-data

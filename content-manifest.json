@@ -40,21 +40,21 @@
           "id": "quran-urdu-tahir",
           "title_en": "Holy Quran — Urdu translation (Hazrat Mirza Tahir Ahmad rh)",
           "title_ur": "قرآن کریم اردو ترجمہ — حضرت مرزا طاہر احمدؒ",
-          "bundle": true,
+          "bundle": false,
           "url": "https://files.alislam.cloud/pdf/Holy-Quran-Urdu.pdf"
         },
         {
           "id": "quran-english-sherali",
           "title_en": "Holy Quran — English (Maulawi Sher Ali ra)",
           "title_ur": "قرآن کریم انگریزی ترجمہ — مولوی شیر علیؓ",
-          "bundle": true,
+          "bundle": false,
           "url": "https://files.alislam.cloud/pdf/Holy-Quran-English.pdf"
         },
         {
           "id": "tafseer-e-sagheer",
           "title_en": "Tafseer-e-Sagheer",
           "title_ur": "تفسیرِ صغیر",
-          "bundle": true,
+          "bundle": false,
           "url": "https://files.alislam.cloud/pdf/Urdu-Tafseer-Sagheer.pdf"
         },
         {
@@ -70,7 +70,7 @@
         "from": 1,
         "to": 15,
         "skip": [],
-        "bundle": true,
+        "bundle": false,
         "url_pattern": "https://files.alislam.cloud/urdu/pdf/Tafsir-e-Kabir-Vol-{NN}.pdf",
         "title_en": "Tafseer-e-Kabir Vol {N}",
         "title_ur": "تفسیرِ کبیر جلد {N}",

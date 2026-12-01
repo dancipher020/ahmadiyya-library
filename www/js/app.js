@@ -556,6 +556,20 @@ async function route() {
   notFound();
 }
 window.addEventListener("hashchange", route);
+
+// Android back button: go back one screen; leave the app only from the home screen
+(function hardwareBack() {
+  const App = plugin("App");
+  if (!App) return;
+  App.addListener("backButton", () => {
+    const atHome = ["", "#", "#/"].includes(location.hash);
+    if (atHome) { App.exitApp(); return; }
+    const before = location.hash;
+    history.back();
+    // nothing to go back to (e.g. app opened on this screen): go home instead of closing
+    setTimeout(() => { if (location.hash === before) location.hash = "#/"; }, 300);
+  });
+})();
 applyChrome();
 route();
 schedulePrayerReminders(); // keep the next 7 days of reminders topped up
