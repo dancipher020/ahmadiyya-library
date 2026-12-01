@@ -1,0 +1,16 @@
+name: Check sermon summary links
+on: workflow_dispatch
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check recent Fridays
+        run: |
+          for w in 0 1 2 3 4 5; do
+            d=$(date -d "last friday -$((w*7)) days" +%Y%m%d)
+            for p in FSS FSJ; do for l in UR EN; do
+              u="https://files.alislam.cloud/fs/$p$d-$l.pdf"
+              echo "$(curl -s -o /dev/null -I -w '%{http_code}' "$u") $u"; sleep 1
+            done; done
+          done
+          echo "$(curl -s -o /dev/null -I -w '%{http_code}' https://files.alislam.cloud/urdu/pdf/Khazinatud-Dua.pdf) Khazinatud-Dua"
