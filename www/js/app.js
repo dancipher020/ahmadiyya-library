@@ -47,7 +47,7 @@ $langBtn.onclick = () => { S.lang = S.lang === "ur" ? "en" : "ur"; S.langChosen 
 
 // First launch: choose the interface language
 function languagePicker() {
-  setTitle("Ahmadiyya Library · احمدیہ لائبریری", { back: false });
+  setTitle("Ahmadiyya Library", { back: false });
   $view.innerHTML = `<div class="lang-pick">
       <div class="lang-logo">۞</div>
       <p class="center sub">Choose app language · ایپ کی زبان منتخب کریں</p>
