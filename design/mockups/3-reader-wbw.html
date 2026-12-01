@@ -1,0 +1,70 @@
+<!doctype html><html lang="ur"><head><meta charset="utf-8"><style>
+@font-face { font-family: JN; src: url("../../www/fonts/JameelNooriNastaleeq.ttf"); }
+@font-face { font-family: MN; src: url("../../www/fonts/ManzoorNaskh.ttf"); }
+:root { --g1:#0b4d33; --g2:#127a50; --g3:#1aa06a; --gold:#d4a72c; --bg:#f3f6f4; --card:#fff; --ink:#1b2620; --mut:#6d7a73; --line:#e3e9e5; }
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { width: 390px; height: 844px; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, Roboto, sans-serif; position: relative; }
+.ur { font-family: JN, serif; direction: rtl; line-height: 1.9; }
+.ar { font-family: MN, serif; direction: rtl; }
+.ic { width: 24px; height: 24px; }
+.status { height: 26px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 12px; color: #fff; font-weight: 600; }
+.hdr { background: linear-gradient(160deg, var(--g1), var(--g2)); color: #fff; padding-bottom: 18px; border-radius: 0 0 26px 26px; }
+.bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px 4px; }
+.bar .t { flex: 1; font-size: 26px; }
+.round { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; color: #fff; }
+.pill { border: 1px solid rgba(255,255,255,.5); border-radius: 16px; padding: 2px 12px; font-size: 13px; }
+.prayer { margin: 10px 16px 0; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
+.prayer .big { font-size: 30px; font-weight: 700; letter-spacing: .5px; }
+.prayer .cd { font-size: 12px; opacity: .85; }
+.times { display: flex; justify-content: space-between; margin: 12px 16px 0; font-size: 11px; text-align: center; opacity: .95; }
+.times div b { display: block; font-size: 13px; }
+.times .on { background: rgba(255,255,255,.2); border-radius: 10px; padding: 2px 6px; }
+.wrap { padding: 14px 16px 0; }
+.card { background: var(--card); border-radius: 18px; box-shadow: 0 2px 10px rgba(16,60,40,.07); padding: 14px; margin-bottom: 12px; }
+.row { display: flex; align-items: center; gap: 12px; }
+.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.tile { text-align: center; font-size: 12px; }
+.tile .bub { width: 56px; height: 56px; margin: 0 auto 6px; border-radius: 18px; display: grid; place-items: center; color: #fff; box-shadow: 0 4px 10px rgba(0,0,0,.12); }
+.tile .bub .ic { width: 28px; height: 28px; }
+.tile .ur { font-size: 15px; line-height: 1.7; }
+.c1{background:linear-gradient(135deg,#12a066,#0b6e45)} .c2{background:linear-gradient(135deg,#f0a43a,#d07a12)} .c3{background:linear-gradient(135deg,#4a8de0,#2862b8)}
+.c4{background:linear-gradient(135deg,#9a6be0,#6c3fc0)} .c5{background:linear-gradient(135deg,#e0607e,#b93359)} .c6{background:linear-gradient(135deg,#2bb5b0,#14807c)}
+.c7{background:linear-gradient(135deg,#7f9c3a,#58731c)} .c8{background:linear-gradient(135deg,#d6a634,#a57c12)}
+.sec { font-size: 13px; color: var(--mut); margin: 4px 2px 8px; }
+.nav { position: absolute; bottom: 0; left: 0; right: 0; height: 64px; background: #fff; display: flex; border-top: 1px solid var(--line); box-shadow: 0 -2px 10px rgba(0,0,0,.04); }
+.nav a { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #8a968f; font-size: 11px; gap: 2px; }
+.nav a.on { color: var(--g2); } .nav a.on .ic { background: #e3f3ea; border-radius: 12px; padding: 3px 10px; width: 44px; height: 28px; }
+.nav .ur { font-size: 13px; line-height: 1.5; }
+.badge8 { width: 40px; height: 40px; display: grid; place-items: center; position: relative; color: var(--g2); font-weight: 700; font-size: 13px; }
+.badge8::before, .badge8::after { content: ""; position: absolute; inset: 6px; border: 1.6px solid var(--gold); border-radius: 6px; }
+.badge8::after { transform: rotate(45deg); }
+.chips { display: flex; gap: 8px; overflow: hidden; padding: 2px 0 10px; }
+.chip { white-space: nowrap; border-radius: 16px; padding: 4px 12px; background: #fff; border: 1px solid var(--line); font-size: 13px; }
+.chip.on { background: var(--g2); color: #fff; border-color: var(--g2); }
+.searchbox { margin: 10px 16px 0; background: #fff; border-radius: 14px; padding: 10px 14px; display: flex; align-items: center; gap: 10px; color: var(--mut); }
+.sheet { position: absolute; left: 0; right: 0; bottom: 0; background: #fff; border-radius: 24px 24px 0 0; box-shadow: 0 -8px 30px rgba(0,0,0,.18); padding: 10px 18px 22px; }
+.grab { width: 44px; height: 5px; border-radius: 3px; background: #d5ddd8; margin: 0 auto 10px; }
+.wbw { display: flex; flex-wrap: wrap; flex-direction: row-reverse; gap: 6px 10px; justify-content: flex-start; }
+.wbw .w { text-align: center; padding: 4px 6px; border-radius: 10px; }
+.wbw .w .a { font-family: MN, serif; font-size: 26px; line-height: 1.7; }
+.wbw .w .m { font-size: 10.5px; color: var(--mut); max-width: 86px; }
+.wbw .w.sel { background: #e3f3ea; outline: 1.5px solid var(--g3); }
+.acts { display: flex; gap: 18px; color: var(--mut); padding-top: 8px; border-top: 1px dashed var(--line); margin-top: 8px; }
+.acts .ic { width: 20px; height: 20px; }
+.tkchip { display: inline-flex; align-items: center; gap: 6px; background: #fdf6e3; color: #8a6510; border-radius: 12px; padding: 0 10px; font-size: 13px; }
+.ring { width: 190px; height: 190px; margin: 6px auto 0; border-radius: 50%; display: grid; place-items: center; text-align: center;
+  background: conic-gradient(var(--gold) 0 68%, rgba(255,255,255,.18) 68% 100%); position: relative; }
+.ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--g2); }
+.ring > div { position: relative; }
+.anim { position: absolute; right: 12px; top: 34px; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; padding: 3px 8px; border-radius: 8px; z-index: 9; }
+</style></head><body><div class="status"><span>9:41</span><span>● ● ▮</span></div><div class="hdr" style="padding-bottom:10px"><div class="bar" dir="rtl"><span class="round" style="transform:scaleX(-1)">‹</span><span class="t ur" style="font-size:22px">سورۃ الفاتحہ</span><span class="pill">لفظی ترجمہ ✓</span></div></div>
+      <div class="wrap" style="padding-top:10px"><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="badge8">۲</span><span class="sec" style="margin:0">1:2 · Para 1</span></div>
+      <div class="wbw"><div class="w sel"><div class="a">اَلۡحَمۡدُ</div><div class="m">all praise</div></div><div class="w "><div class="a">لِلّٰہِ</div><div class="m">belongs to Allah</div></div><div class="w "><div class="a">رَبِّ</div><div class="m">Lord</div></div><div class="w "><div class="a">الۡعٰلَمِیۡنَ</div><div class="m">of all the worlds</div></div></div><div class="ur" style="font-size:17px;margin-top:6px">تمام حمد اللہ ہی کے لئے ہے جو تمام جہانوں  کاربّ ہے۔</div>
+      <div class="acts" dir="rtl"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v17l-5-4-5 4z"/></svg><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V5a1 1 0 0 1 1-1h9"/></svg><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><span class="tkchip ur">📖 تفسیر کبیر · جلد ۱</span></div></div><div class="card"><div class="row" style="justify-content:space-between;margin-bottom:4px"><span class="badge8">۳</span><span class="sec" style="margin:0">1:3 · Para 1</span></div>
+      <div class="wbw"><div class="w "><div class="a">الرَّحۡمٰنِ</div><div class="m">the Gracious</div></div><div class="w "><div class="a">الرَّحِیۡمِ</div><div class="m">the Merciful</div></div></div><div class="ur" style="font-size:17px;margin-top:6px">بے انتہا رحم کرنے والا، بن مانگے دینے والا (اور) بار بار رحم کرنے والا ہے۔</div>
+      <div class="acts" dir="rtl"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M7 4h10v17l-5-4-5 4z"/></svg><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="11" height="12" rx="2"/><path d="M5 16V5a1 1 0 0 1 1-1h9"/></svg><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.4M8.2 13.2l7.6 4.4"/></svg><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M10 8.5l5 3.5-5 3.5z"/></svg><span class="tkchip ur">📖 تفسیر کبیر · جلد ۱</span></div></div></div>
+      <div class="sheet"><div class="grab"></div><div class="row" dir="rtl"><span class="ar" style="font-size:40px;color:var(--g2)">اَلۡحَمۡدُ</span>
+        <div style="flex:1"><div style="font-weight:600">all praise</div><div class="ur" style="font-size:16px">سب تعریف</div></div></div>
+        <div class="row" dir="rtl" style="gap:8px;margin:8px 0 12px"><span class="chip"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v8"/><path d="M12 11c-3 0-5 2-6 6M12 11c3 0 5 2 6 6M12 11v9"/></svg> مادہ <b class="ar" style="font-size:18px">ح م د</b></span><span class="chip">dictionary: حَمِدَ</span></div>
+        <div class="card row" dir="rtl" style="background:#f2faf5;box-shadow:none;margin:0"><span class="ur" style="flex:1">یہ مادہ قرآن میں <b>۶۳</b> آیات میں آیا ہے</span><span class="chip on">دیکھیں ›</span></div></div>
+      <div class="anim">animation: sheet slides up</div></body></html>

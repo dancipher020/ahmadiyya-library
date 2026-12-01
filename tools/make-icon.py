@@ -36,7 +36,7 @@ async def shot(p, name, size, width_frac, bg, star=True, transparent=False):
 
 async def main():
     async with async_playwright() as p:
-        await shot(p, "icon-only.png", 1024, 0.70, "#0f5132")
+        await shot(p, "icon-only.png", 1024, 0.70, "#0f5132", star=False)
         await shot(p, "icon-foreground.png", 1024, 0.50, "transparent", star=False, transparent=True)  # inside Android's safe zone
         await shot(p, "splash.png", 2732, 0.34, "#0f5132", star=False)
         await shot(p, "icon-192.png", 192, 0.74, "#0f5132", star=False)
