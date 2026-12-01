@@ -1,0 +1,19 @@
+name: Compute AI verse embeddings
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  embed:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm install
+      - run: bash tools/get-model.sh
+      - run: node scripts/ai-embed.mjs
+      - name: Save to 'ai-data' branch
+        run: |
+          mkdir -p /tmp/ai && cp content/ai/* /tmp/ai/ && cd /tmp/ai && git init -q -b ai-data && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "ai data"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ai-data
