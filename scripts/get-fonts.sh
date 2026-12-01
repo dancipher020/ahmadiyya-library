@@ -5,7 +5,10 @@ set -u
 mkdir -p www/fonts && cd www/fonts
 ok() { [ -s "$1" ] && file "$1" | grep -qiE "TrueType|OpenType"; }
 
-# Urdu: Jameel Noori Nastaleeq (from the kamilmirza/Urdu-Fonts-Nastaliq release)
+UA="AhmadiyyaLibraryBuild/1.0"
+# Urdu: Jameel Noori Nastaleeq — alislam.org's own copy first, then the kamilmirza/Urdu-Fonts-Nastaliq release
+curl -sL -A "$UA" https://www.alislam.org/urdu/fonts/Urdu-Nastaleeq.ttf -o JameelNooriNastaleeq.ttf
+ok JameelNooriNastaleeq.ttf || rm -f JameelNooriNastaleeq.ttf
 if ! ok JameelNooriNastaleeq.ttf; then
   for tag in JameelNooriNastaliq_v2 JameelNooriNastaliq; do
     rm -rf /tmp/jn && mkdir -p /tmp/jn/x
@@ -30,7 +33,16 @@ if ! ok PDMS_Saleem_QuranFont.ttf; then
   done
 fi
 
-for f in JameelNooriNastaleeq.ttf PDMS_Saleem_QuranFont.ttf; do
+# Arabic: Khat-e-Manzoor ("ManzoorNaskh"), the font of the Jamaat's Indo-Pak Quran text on alislam.org.
+# Its file name carries a version hash, so find the current one through the reader's stylesheet.
+css=$(curl -s -A "$UA" https://www.alislam.org/quran/app/ | grep -oE '/quran/app/assets/index-[^"]+\.css' | head -1)
+if [ -n "$css" ]; then
+  font=$(curl -s -A "$UA" "https://www.alislam.org$css" | grep -oE '/quran/app/assets/ManzoorNaskh[^)"]+\.ttf' | head -1)
+  [ -n "$font" ] && curl -sL -A "$UA" "https://www.alislam.org$font" -o ManzoorNaskh.ttf
+fi
+ok ManzoorNaskh.ttf || rm -f ManzoorNaskh.ttf
+
+for f in JameelNooriNastaleeq.ttf ManzoorNaskh.ttf PDMS_Saleem_QuranFont.ttf; do
   if ok "$f"; then echo "✓ $f ($(du -h "$f" | cut -f1))"
   else rm -f "$f"; echo "::warning::Could not download $f — that text will use the phone's default font"
        [ -n "${GITHUB_STEP_SUMMARY:-}" ] && echo "- Font missing: $f" >> "$GITHUB_STEP_SUMMARY"; fi

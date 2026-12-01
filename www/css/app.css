@@ -88,3 +88,12 @@ body.lang-ur .hero .big:not([dir]) { font-family: var(--font-ur); font-size: 38p
 body.lang-ur .times .item .grow { font-size: 20px; }
 .verse .tr .ur { font-size: 22px; }
 .sermon-body.ur p { line-height: 2.1; margin-bottom: 14px; }
+
+/* Interface language switch + first-launch picker */
+.lang-btn { background: rgba(255,255,255,.15); color: #fff; border: 1px solid rgba(255,255,255,.5); border-radius: 16px; padding: 2px 12px; font-size: 14px; min-width: 52px; height: 32px; cursor: pointer; }
+.lang-btn.ur { font-family: var(--font-ur); font-size: 17px; line-height: 1.6; padding-top: 0; }
+.lang-pick { max-width: 360px; margin: 30px auto; display: flex; flex-direction: column; gap: 14px; }
+.lang-logo { font-size: 72px; color: var(--green); text-align: center; line-height: 1.2; }
+.lang-choice { font: inherit; font-size: 22px; padding: 16px; border-radius: var(--radius); border: 2px solid var(--green-2); background: var(--card); color: var(--green-2); cursor: pointer; }
+.lang-choice .ur { font-size: 30px; line-height: 1.8; }
+.lang-choice:active { background: var(--green-2); color: #fff; }

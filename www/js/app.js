@@ -32,6 +32,8 @@ function applyChrome() {
   document.documentElement.lang = S.lang;
   document.documentElement.style.setProperty("--ar-size", S.arSize + "px");
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  const lb = document.getElementById("langBtn");
+  if (lb) { lb.textContent = S.lang === "ur" ? "EN" : "اردو"; lb.classList.toggle("ur", S.lang !== "ur"); }
 }
 function setTitle(text, { back = true } = {}) {
   $title.textContent = text;
@@ -39,6 +41,24 @@ function setTitle(text, { back = true } = {}) {
 }
 document.getElementById("backBtn").onclick = () => history.length > 1 ? history.back() : (location.hash = "#/");
 document.getElementById("searchBtn").onclick = () => location.hash = "#/search";
+// One-tap switch between the two interface languages
+const $langBtn = document.getElementById("langBtn");
+$langBtn.onclick = () => { S.lang = S.lang === "ur" ? "en" : "ur"; S.langChosen = true; save(); applyChrome(); route(); };
+
+// First launch: choose the interface language
+function languagePicker() {
+  setTitle("Ahmadiyya Library · احمدیہ لائبریری", { back: false });
+  $view.innerHTML = `<div class="lang-pick">
+      <div class="lang-logo">۞</div>
+      <p class="center sub">Choose app language · ایپ کی زبان منتخب کریں</p>
+      <button class="lang-choice" data-l="ur"><span class="ur">اردو</span></button>
+      <button class="lang-choice" data-l="en">English</button>
+      <p class="center sub" style="font-size:13px">You can change it any time from the button at the top.<br><span class="ur">زبان اوپر والے بٹن سے کسی بھی وقت بدلی جا سکتی ہے۔</span></p>
+    </div>`;
+  $view.querySelectorAll(".lang-choice").forEach(b => b.onclick = () => {
+    S.lang = b.dataset.l; S.langChosen = true; save(); applyChrome(); location.hash = "#/"; route();
+  });
+}
 
 /* ---------- home ---------- */
 const TILES = [
@@ -387,7 +407,7 @@ async function settingsView() {
       ${meta.translations.length ? meta.translations.map(tr => `<label class="item"><input type="checkbox" data-tr="${tr.id}" ${S.shownTr.includes(tr.id) ? "checked" : ""}>
         <span class="grow ${tr.lang === "ur" ? "ur" : ""}">${esc(tr.name)}</span></label>`).join("") : `<div class="item sub">${t("notYet")}</div>`}
     </div></div>`;
-  $view.querySelector("#lang").onchange = e => { S.lang = e.target.value; save(); applyChrome(); settingsView(); };
+  $view.querySelector("#lang").onchange = e => { S.lang = e.target.value; S.langChosen = true; save(); applyChrome(); settingsView(); };
   $view.querySelector("#ars").oninput = e => { S.arSize = +e.target.value; save(); applyChrome(); e.target.previousElementSibling.textContent = `${t("arabicSize")}: ${S.arSize}px`; };
   $view.querySelectorAll("[data-tr]").forEach(c => c.onchange = () => {
     S.shownTr = [...$view.querySelectorAll("[data-tr]:checked")].map(x => x.dataset.tr); save();
@@ -404,6 +424,7 @@ async function route() {
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("active", a.dataset.tab === tab));
   window.scrollTo(0, 0);
   const [a, b, c] = parts;
+  if (!S.langChosen) return languagePicker();
   if (!a) return home();
   if (a === "quran") return b ? surahView(+b, c && +c) : surahList();
   if (a === "section") return sectionView(b);

@@ -8,13 +8,14 @@ async def main():
         b = await p.chromium.launch(args=["--disable-web-security"]);  # like the app's native HTTP: no CORS
         pg = await b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         base = "http://localhost:8099/index.html"
-        await pg.goto(base); await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en'}))")
+        await pg.goto(base); await pg.wait_for_timeout(1500); await pg.screenshot(path=f"{out}/0-picker.png")
+        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en',langChosen:true}))")
         for name, h in [("1-fatiha", "#/quran/1"), ("2-baqarah", "#/quran/2"), ("3-ikhlas", "#/quran/112")]:
             await pg.goto(base + h); await pg.reload(); await pg.wait_for_timeout(2500); await pg.screenshot(path=f"{out}/{name}.png")
-        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'ur'}))")
+        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'ur',langChosen:true}))")
         for name, h in [("4-home-ur", "#/"), ("5-rk-ur", "#/section/ruhani-khazain"), ("6-prayer-ur", "#/prayer"), ("7-sermon-ur", "#/sermon"), ("8-duas-ur", "#/section/duas")]:
             await pg.goto(base + h); await pg.reload(); await pg.wait_for_timeout(9000 if "sermon" in name else 2500); await pg.screenshot(path=f"{out}/{name}.png")
-        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en'}))")
+        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en',langChosen:true}))")
         await pg.goto(base + "#/sermon"); await pg.reload(); await pg.wait_for_timeout(9000); await pg.screenshot(path=f"{out}/9-sermon-en.png")
         await b.close()
 asyncio.run(main()); srv.terminate()

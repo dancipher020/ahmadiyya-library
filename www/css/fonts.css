@@ -1,4 +1,6 @@
 /* Bundled in the app so they work offline. */
 @font-face { font-family: "Jameel Noori Nastaleeq"; src: url(../fonts/JameelNooriNastaleeq.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: "ManzoorNaskh"; src: url(../fonts/ManzoorNaskh.ttf) format("truetype"); font-display: swap; font-feature-settings: "ccmp"; }
 @font-face { font-family: "PDMS Saleem QuranFont"; src: url(../fonts/PDMS_Saleem_QuranFont.ttf) format("truetype"); font-display: swap; }
-:root { --font-ur: "Jameel Noori Nastaleeq", serif; --font-ar: "PDMS Saleem QuranFont", serif; }
+/* Arabic: Indo-Pak Text (Khat-e-Manzoor), falling back to PDMS Saleem if the Manzoor font is missing */
+:root { --font-ur: "Jameel Noori Nastaleeq", serif; --font-ar: "ManzoorNaskh", "PDMS Saleem QuranFont", serif; }
