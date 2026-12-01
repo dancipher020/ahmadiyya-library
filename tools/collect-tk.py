@@ -30,9 +30,9 @@ async def main():
             await pg.wait_for_timeout(2500)
             body = await pg.inner_text("body")
             total = int((re.search(r"of\s+(\d+)", body) or [0, 0])[1])
-            book_id = None; stall = 0; last = -1
+            book_id = f"quran-{121 + v}"   # library ids: volume 1 = quran-122 ... volume 15 = quran-136
+            stall = 0; last = -1
             while stall < 15:
-                if not book_id and pages: book_id = max(pages, key=lambda k: len(pages[k]))
                 have = len(pages.get(book_id, {})) if book_id else 0
                 if total and have >= total: break
                 stall = stall + 1 if have == last else 0; last = have
