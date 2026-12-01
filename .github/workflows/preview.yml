@@ -19,6 +19,7 @@ jobs:
         run: |
           pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
           mkdir -p /tmp/shots && python tools/preview.py www /tmp/shots
+          python tools/make-icon.py . /tmp/shots/icon
       - name: Save to 'previews' branch
         run: |
           cd /tmp/shots && git init -q -b previews && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "previews ${{ github.sha }}"
