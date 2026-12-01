@@ -45,7 +45,7 @@ const isWord = t => /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF]/.test(t);
 const letters = t => (t.match(/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF]/g) || []).length;
 const rootList = [], rootIdx = new Map(), lemmaList = [], lemmaIdx = new Map();
 const idx = (list, map, x) => { if (!x) return -1; if (!map.has(x)) { map.set(x, list.length); list.push(x); } return map.get(x); };
-const wbw = [], topicsById = new Map(), topicsByVerse = {};
+const wbw = [], topicsById = new Map(), topicsByVerse = {}, titleId = new Map();
 let aligned = 0, unaligned = 0;
 for (let s = 1; s <= 114; s++) {
   const file = path.join(src, `${String(s).padStart(3, "0")}.json`);
@@ -65,8 +65,12 @@ for (let s = 1; s <= 114; s++) {
       wbw[s - 1].push(ws.map((w, i) => [toks[i], w.t.replace(/<[^>]+>/g, ""), idx(rootList, rootIdx, w.r), idx(lemmaList, lemmaIdx, w.h)]));
     } else { unaligned++; wbw[s - 1].push(0); }
     for (const tp of x.topics || []) {
-      if (!topicsById.has(tp.id)) topicsById.set(tp.id, [tp.id, tp.topic.replace(/<[^>]+>/g, "").replace(/:\s*:/g, ":"), tp.verses]);
-      (topicsByVerse[`${s}:${v}`] ||= []).push(tp.id);
+      // the same topic title appears under several ids (one per group of verses): merge them
+      const title = tp.topic.replace(/<[^>]+>/g, "").replace(/:\s*:/g, ":").replace(/\s+/g, " ").trim();
+      const id = titleId.get(title) ?? (titleId.set(title, topicsById.size + 1), topicsById.set(topicsById.size + 1, [topicsById.size + 1, title, new Set()]), titleId.get(title));
+      for (const part of String(tp.verses || "").split(/[,;]\s*/)) if (part.trim()) topicsById.get(id)[2].add(part.trim());
+      topicsById.get(id)[2].add(`${s}:${v}`);
+      const arr = (topicsByVerse[`${s}:${v}`] ||= []); if (!arr.includes(id)) arr.push(id);
     }
   }
 }
@@ -74,7 +78,11 @@ for (let s = 1; s <= 114; s++) {
 const write = (name, obj) => { fs.writeFileSync(path.join(out, name), JSON.stringify(obj)); return fs.statSync(path.join(out, name)).size; };
 let total = write("ar.json", ar) + write("intros.json", intros)
   + write("wbw.json", { roots: rootList, lemmas: lemmaList, v: wbw })
-  + write("topics.json", { list: [...topicsById.values()], byVerse: topicsByVerse });
+  + write("topics.json", { list: [...topicsById.values()].map(([id, title, set]) => {
+      // sort verse references numerically and keep them as "s:v, s:v-w"
+      const refs = [...set].sort((a, b) => { const [x1, y1] = a.split(":").map(parseFloat), [x2, y2] = b.split(":").map(parseFloat); return x1 - x2 || y1 - y2; });
+      return [id, title, refs.join(", ")];
+    }), byVerse: topicsByVerse });
 for (const t of TR) total += write(`${t.id}.json`, tr[t.id]);
 write("index.json", { source: "alislam.org Quran reader", numbering: "jamaat", translations: TR.map(({ id, lang, name }) => ({ id, lang, name })) });
 

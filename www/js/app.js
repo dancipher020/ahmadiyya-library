@@ -1,6 +1,7 @@
 import { STR } from "./i18n.js";
 import { SURAHS, JUZ, hasSeparateBismillah, jamaatAyahCount, toJamaatAyah } from "./surahs.js";
 import { prayerTimes, formatTime, qiblaBearing, METHODS, CITIES } from "./prayer.js";
+import { ico } from "./icons.js";
 
 /* ---------- state ---------- */
 const store = {
@@ -34,9 +35,13 @@ function applyChrome() {
   document.documentElement.lang = S.lang;
   document.documentElement.style.setProperty("--ar-size", S.arSize + "px");
   document.querySelectorAll("[data-t]").forEach(el => el.textContent = t(el.dataset.t));
+  document.querySelectorAll("[data-ico]").forEach(el => { if (!el.firstChild) el.innerHTML = ico(el.dataset.ico); });
   const lb = document.getElementById("langBtn");
   if (lb) { lb.textContent = S.lang === "ur" ? "EN" : "اردو"; lb.classList.toggle("ur", S.lang !== "ur"); }
 }
+const setExtra = html => { document.getElementById("barExtra").innerHTML = html || ""; };
+// give list children an index so they animate in one after another
+const stagger = root => root.querySelectorAll(".stagger").forEach(el => [...el.children].forEach((c, i) => c.style.setProperty("--i", Math.min(i, 14))));
 function setTitle(text, { back = true } = {}) {
   $title.textContent = text;
   document.getElementById("backBtn").style.visibility = back ? "visible" : "hidden";
@@ -51,7 +56,7 @@ $langBtn.onclick = () => { S.lang = S.lang === "ur" ? "en" : "ur"; S.langChosen 
 function languagePicker() {
   setTitle("Ahmadiyya Library", { back: false });
   $view.innerHTML = `<div class="lang-pick">
-      <div class="lang-logo">۞</div>
+      <div class="lang-logo">الاحمدیہ</div>
       <p class="center sub">Choose app language · ایپ کی زبان منتخب کریں</p>
       <button class="lang-choice" data-l="ur"><span class="ur">اردو</span></button>
       <button class="lang-choice" data-l="en">English</button>
@@ -64,17 +69,23 @@ function languagePicker() {
 
 /* ---------- home ---------- */
 const TILES = [
-  ["#/quran", "۞", "quran"], ["#/section/tafseer", "📖", "tafseer"], ["#/section/ruhani-khazain", "📚", "ruhani-khazain"],
-  ["#/section/hadith", "📜", "hadith"], ["#/section/duas", "🤲", "duas"], ["#/sermon", "🎙", "sermon"],
-  ["#/prayer", "◷", "prayer"], ["#/qibla", "🧭", "qibla"], ["#/bookmarks", "☆", "bookmarks"],
+  ["#/quran", "quran", "c1", "quran"], ["#/section/tafseer", "tafseer", "c2", "tafseer"], ["#/section/ruhani-khazain", "books", "c3", "ruhani-khazain"],
+  ["#/section/hadith", "hadith", "c4", "hadith"], ["#/section/duas", "dua", "c5", "duas"], ["#/sermon", "mic", "c6", "sermon"],
+  ["#/qibla", "qibla", "c7", "qibla"], ["#/search/root", "root", "c8", "rootSearch"],
 ];
-function nextPrayer() {
-  const now = new Date(), tm = prayerTimes(now, S.loc.lat, S.loc.lng, S.loc.tz, S);
-  const h = now.getHours() + now.getMinutes() / 60;
-  const order = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
-  const k = order.find(k => tm[k] > h) || "fajr";
-  return { k, time: formatTime(tm[k], S.twelve) };
+const PRAYERS = ["fajr", "dhuhr", "asr", "maghrib", "isha"];
+function nextPrayer(now = new Date()) {
+  const tm = prayerTimes(now, S.loc.lat, S.loc.lng, S.loc.tz, S);
+  const h = now.getHours() + now.getMinutes() / 60 + now.getSeconds() / 3600;
+  let k = PRAYERS.find(k => tm[k] > h), prevK = [...PRAYERS].reverse().find(k => tm[k] <= h) || "isha";
+  let at = k ? tm[k] : prayerTimes(new Date(now.getTime() + 864e5), S.loc.lat, S.loc.lng, S.loc.tz, S).fajr + 24;
+  if (!k) k = "fajr";
+  const prevAt = tm[prevK] <= h ? tm[prevK] : tm[prevK] - 24;
+  const left = Math.max(0, at - h), span = Math.max(0.01, at - prevAt);
+  return { k, time: formatTime(at % 24, S.twelve), left, progress: Math.min(100, 100 * (1 - left / span)), tm };
 }
+const fmtLeft = left => { const m = Math.round(left * 60), hh = Math.floor(m / 60), mm = m % 60;
+  return S.lang === "ur" ? `${hh ? urNum(hh) + " گھنٹے " : ""}${urNum(mm)} منٹ باقی` : `in ${hh ? hh + " h " : ""}${mm} min`; };
 function hijri(d = new Date()) {
   for (const cal of ["islamic-umalqura", "islamic-civil"]) {
     try {
@@ -85,47 +96,107 @@ function hijri(d = new Date()) {
   }
   return "";
 }
-function home() {
+async function verseOfDay() {
+  const ar = await loadJSON("data/quran/ar.json"); if (!ar) return null;
+  const tr = await loadJSON(`data/quran/${S.lang === "ur" ? "ur-tahir" : "en-sherali"}.json`);
+  let n = Math.floor(Date.now() / 864e5) * 7919 % 6348, s = 0;
+  while (n >= ar[s].length) { n -= ar[s].length; s++; }
+  if (hasSeparateBismillah(s + 1) && n === 0) n = 1;
+  return { s: s + 1, v: n + 1, ar: ar[s][n], tr: tr?.verses?.[s]?.[n] || "" };
+}
+async function home() {
   setTitle(t("appName"), { back: false });
-  const np = nextPrayer();
-  const last = store.get("lastRead", null);
+  document.body.classList.add("home");
+  const np = nextPrayer(), last = store.get("lastRead", null), vod = await verseOfDay();
   $view.innerHTML = `
-    <a class="hero" href="#/prayer" style="display:block;color:#fff;text-decoration:none">
-      <small>${esc(hijri())}</small><br>
-      <small>${esc(t("next"))} · ${esc(S.loc.name)}</small>
-      <div class="row"><div class="big">${esc(t(np.k))}</div><div class="big" dir="ltr">${esc(np.time)}</div></div>
-    </a>
-    ${last && last.v ? `<a class="item continue" href="#/quran/${last.s}/${last.v}"><span class="star">📖</span>
+    <section class="hero">
+      <a class="prayer-card" href="#/prayer">
+        <div class="grow"><div class="cd">${esc(t("next"))} · ${esc(S.loc.name)}</div>
+          <div class="big"><span class="pname">${esc(t(np.k))}</span> &nbsp;<span dir="ltr">${esc(np.time)}</span></div>
+          <div class="cd">${esc(fmtLeft(np.left))}</div></div>
+        <div class="center cd" style="max-width:110px">${esc(hijri())}</div></a>
+      <div class="times">${PRAYERS.map(k => `<div class="${k === np.k ? "on" : ""}"><span>${esc(t(k))}</span><b dir="ltr">${formatTime(np.tm[k], false)}</b></div>`).join("")}</div>
+    </section>
+    ${last && last.v ? `<a class="item" href="#/quran/${last.s}/${last.v}" style="margin-bottom:14px"><div class="num"><span>${urNum(last.s)}</span></div>
       <div class="grow"><div class="sub">${esc(t("continueReading"))}</div><b>${esc(SURAHS[last.s - 1][1])} ${urNum(last.s)}:${urNum(last.v)}</b></div>
       <div class="ar" style="font-size:22px">${esc(SURAHS[last.s - 1][0])}</div></a>` : ""}
-    <div class="grid">${TILES.map(([h, i, k]) => `<a class="tile" href="${h}"><i>${i}</i><b>${esc(t(k))}</b></a>`).join("")}</div>`;
+    <div class="grid stagger">${TILES.map(([h, ic, c, k]) => `<a class="tile" href="${h}"><div class="bub ${c}">${ico(ic)}</div><b>${esc(t(k))}</b></a>`).join("")}</div>
+    ${vod ? `<a class="card" href="#/quran/${vod.s}/${vod.v}" style="display:block;color:inherit;text-decoration:none">
+      <div class="row"><b class="grow ${S.lang === "ur" ? "ur" : ""}" style="color:var(--g2)">${esc(t("verseOfDay"))}</b><span class="sub">${urNum(vod.s)}:${urNum(vod.v)}</span></div>
+      <div class="ar" style="font-size:24px">${esc(vod.ar)}</div>
+      <div class="${S.lang === "ur" ? "ur" : ""}" style="color:var(--muted)">${escItalic(vod.tr)}</div></a>` : ""}`;
+  stagger($view);
 }
 
 /* ---------- Quran ---------- */
 async function surahList(mode = store.get("quranTab", "surah")) {
   setTitle(t("quran"));
   store.set("quranTab", mode);
-  const tabs = `<div class="tabs"><button class="btn ${mode === "surah" ? "" : "ghost"}" data-m="surah">${t("surahs")}</button>
-    <button class="btn ${mode === "juz" ? "" : "ghost"}" data-m="juz">${t("juz")}</button></div>`;
+  const tabs = `<div class="chips">${[["surah", "surahs"], ["juz", "paras"], ["saved", "savedVerses"], ["topics", "topics"]].map(([m, k]) =>
+    `<button class="chip ${mode === m ? "on" : ""}" data-m="${m}">${t(k)}</button>`).join("")}</div>`;
+  let body = "";
   if (mode === "juz") {
-    $view.innerHTML = tabs + `<div class="list">${JUZ.map(([js, jv, name], i) => `
-      <a class="item" href="#/quran/${js}/${toJamaatAyah(js, jv)}">
+    body = JUZ.map(([js, jv, name], i) => `<a class="item" href="#/quran/${js}/${toJamaatAyah(js, jv)}">
         <div class="num"><span>${urNum(i + 1)}</span></div>
         <div class="grow"><b>${t("juz")} ${urNum(i + 1)}</b><div class="sub">${esc(SURAHS[js - 1][1])} ${urNum(js)}:${urNum(toJamaatAyah(js, jv))}</div></div>
-        <div class="ar">${esc(name)}</div></a>`).join("")}</div>`;
+        <div class="ar">${esc(name)}</div></a>`).join("");
+  } else if (mode === "saved") {
+    const bm = store.get("bookmarks", []);
+    body = bm.length ? bm.map(b => `<a class="item" href="${b.href}"><span style="color:var(--gold)">${ico("bookmark")}</span><div class="grow">${esc(b.label)}</div></a>`).join("")
+      : `<p class="center sub">${t("noBookmarks")}</p>`;
+  } else if (mode === "topics") {
+    $view.innerHTML = tabs + `<div class="searchbox">${ico("tag")}<input type="search" id="tq" placeholder="${esc(t("topics"))}…"></div><div class="list" id="tl"></div>`;
     $view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => surahList(b.dataset.m));
-    window.scrollTo(0, 0);
+    const tp = await loadJSON("data/quran/topics.json");
+    const show = q => {
+      const nq = q.trim().toLowerCase();
+      const list = (tp?.list || []).filter(x => !nq || x[1].toLowerCase().includes(nq)).slice(0, 80);
+      $view.querySelector("#tl").innerHTML = list.map(x => `<a class="item" href="#/topic/${x[0]}"><span style="color:var(--g2)">${ico("tag")}</span>
+        <div class="grow" dir="ltr">${esc(x[1])}<div class="sub">${parseVerseList(x[2]).length} ${t("topicVerses")}</div></div></a>`).join("") || `<p class="center sub">${t("noResults")}</p>`;
+    };
+    $view.querySelector("#tq").oninput = e => show(e.target.value); show("");
     return;
-  }
-  $view.innerHTML = tabs + `<div class="list">${SURAHS.map(([ar, en, , type], i) => `
-    <a class="item" href="#/quran/${i + 1}">
+  } else {
+    body = SURAHS.map(([ar, en, , type], i) => `<a class="item" href="#/quran/${i + 1}">
       <div class="num"><span>${urNum(i + 1)}</span></div>
-      <div class="grow"><div><b>${esc(en)}</b></div>
-        <div class="sub">${t(type === "M" ? "meccan" : "medinan")} · ${urNum(jamaatAyahCount(i + 1))} ${t("verses")}</div></div>
-      <div class="ar">${esc(ar)}</div>
-    </a>`).join("")}</div>`;
+      <div class="grow"><b>${esc(en)}</b><div class="sub">${t(type === "M" ? "meccan" : "medinan")} · ${urNum(jamaatAyahCount(i + 1))} ${t("verses")}</div></div>
+      <div class="ar">${esc(ar)}</div></a>`).join("");
+  }
+  $view.innerHTML = tabs + `<div class="list stagger">${body}</div>`;
   $view.querySelectorAll("[data-m]").forEach(b => b.onclick = () => surahList(b.dataset.m));
+  stagger($view);
   window.scrollTo(0, 0);
+}
+
+// "2:24, 3:4-6" -> [[2,24],[3,4],[3,5],[3,6]]
+function parseVerseList(str) {
+  const out = [];
+  for (const part of String(str || "").split(/[,;]\s*/)) {
+    const m = part.match(/(\d+):(\d+)(?:-(\d+))?/); if (!m) continue;
+    for (let v = +m[2]; v <= +(m[3] || m[2]) && v - +m[2] < 300; v++) out.push([+m[1], v]);
+  }
+  const seen = new Set();
+  return out.filter(([s, v]) => !seen.has(s + ":" + v) && seen.add(s + ":" + v));
+}
+async function topicView(id) {
+  const tp = await loadJSON("data/quran/topics.json");
+  const x = tp?.list.find(y => String(y[0]) === String(id));
+  if (!x) return notFound();
+  setTitle(t("topics"));
+  const verses = parseVerseList(x[2]);
+  $view.innerHTML = `<div class="card" dir="ltr"><b>${esc(x[1])}</b><div class="sub">${verses.length} ${t("topicVerses")}</div></div>
+    <div class="list stagger" id="vl"></div>`;
+  $view.querySelector("#vl").innerHTML = await verseRows(verses.slice(0, 120));
+  stagger($view);
+}
+// compact verse rows for search results / topic lists
+async function verseRows(list, mark) {
+  const ar = await loadJSON("data/quran/ar.json");
+  const tr = await loadJSON(`data/quran/${S.lang === "ur" ? "ur-tahir" : "en-sherali"}.json`);
+  return list.map(([s, v]) => { const a = ar?.[s - 1]?.[v - 1] || "", x = tr?.verses?.[s - 1]?.[v - 1] || "";
+    return `<a class="item" href="#/quran/${s}/${v}" style="display:block"><div class="row"><span class="sub grow">${esc(SURAHS[s - 1][1])} · ${urNum(s)}:${urNum(v)}</span>${mark ? `<span class="chip" style="padding:0 8px">${esc(mark)}</span>` : ""}</div>
+      <div class="ar" style="font-size:21px;line-height:1.8">${esc(a)}</div>
+      <div class="${S.lang === "ur" ? "ur" : ""}" style="color:var(--muted);font-size:${S.lang === "ur" ? "16px" : "14px"}">${escItalic(x.length > 160 ? x.slice(0, 160) + "…" : x)}</div></a>`; }).join("");
 }
 
 async function loadTranslations() {
@@ -140,8 +211,11 @@ async function loadTranslations() {
 
 async function surahView(s, focus) {
   const [ar, en] = SURAHS[s - 1];
-  setTitle(`${s}. ${en}  ${ar}`);
+  setTitle(S.lang === "ur" ? `${ar} · ${urNum(s)}` : `${s}. ${en}`);
+  setExtra(`<button class="pill-toggle ${S.wbw ? "on" : ""}" id="wbwBtn">${S.wbw ? "✓ " : ""}${t("wbw")}</button>`);
+  document.getElementById("wbwBtn").onclick = () => { S.wbw = !S.wbw; save(); surahView(s, +(store.get("lastRead", {}).s === s ? store.get("lastRead", {}).v : 0) || undefined); };
   $view.innerHTML = `<p class="center sub">…</p>`;
+  const wbwData = S.wbw ? await loadJSON("data/quran/wbw.json") : null;
   const meta = (await loadJSON("data/quran/index.json")) || {};
   const jamaat = meta.numbering === "jamaat";
   const arabic = await loadJSON("data/quran/ar.json");
@@ -172,13 +246,22 @@ async function surahView(s, focus) {
       return `<div class="${tr.lang === "ur" ? "ur" : "en"}">${withNoteMarkers(txt, notes, k)}
         ${notes ? `<div class="notes" id="n${k}" hidden>${notes.map(([r, h]) => `<div class="note" data-r="${esc(r)}"><b>${esc(r)}</b> ${safeHtml(h)}</div>`).join("")}</div>` : ""}</div>`;
     }).join("");
+    const words = wbwData?.v?.[s - 1]?.[v - 1];
+    const arHtml = words
+      ? `<div class="wbw">${words.map((w, wi) => `<button class="w" data-v="${v}" data-w="${wi}"><span class="a">${esc(w[0])}</span><span class="m">${esc(w[1])}</span></button>`).join("")}<span class="ayah-end ar" style="font-size:var(--ar-size)">﴿${arNum(v)}﴾</span></div>`
+      : `<div class="ar ${isBism ? "bismillah" : ""}">${esc(arText)}${arText ? ` <span class="ayah-end">﴿${arNum(v)}﴾</span>` : ""}</div>`;
+    const tk = tkIndex[`${s}:${v}`];
+    const tkHtml = tk ? (() => { const [tv, tp, exact] = tk; const off = (tkMeta.find(m => m.volume === tv) || {}).offset || 0;
+        return `<a class="tk-link" href="#/tk/${tv}/${tp}">${ico("tafseer")} ${t("tkName")} · ${t("vol")} ${urNum(tv)} · ${t("page")} ${urNum(tp - off)}${exact ? "" : ` (${t("near")})`}</a>`; })() : "";
     html += `<div class="verse" id="v${v}">
-      <div class="meta"><span>${urNum(s)}:${urNum(v)} · ${t("juz")} ${urNum(juzOf(s, v))}</span>
-        <button class="star" data-key="${key}" data-label="${esc(SURAHS[s - 1][1])} ${s}:${v}" aria-label="Bookmark">${marked ? "★" : "☆"}</button></div>
-      <div class="ar ${isBism ? "bismillah" : ""}">${esc(arText)}${arText ? ` <span class="ayah-end">﴿${arNum(v)}﴾</span>` : ""}</div>
+      <div class="meta"><span class="num"><span>${urNum(v)}</span></span><span>${urNum(s)}:${urNum(v)} · ${t("juz")} ${urNum(juzOf(s, v))}</span></div>
+      ${arHtml}
       ${trHtml ? `<div class="tr">${trHtml}</div>` : ""}
-      ${tkIndex[`${s}:${v}`] ? (() => { const [tv, tp, exact] = tkIndex[`${s}:${v}`]; const off = (tkMeta.find(m => m.volume === tv) || {}).offset || 0;
-        return `<a class="tk-link" href="#/tk/${tv}/${tp}">📖 ${t("tkName")} · ${t("vol")} ${urNum(tv)} · ${t("page")} ${urNum(tp - off)}${exact ? "" : ` (${t("near")})`}</a>`; })() : ""}
+      <div class="acts">
+        <button class="star ${marked ? "on" : ""}" data-key="${key}" data-label="${esc(SURAHS[s - 1][1])} ${s}:${v}" aria-label="Bookmark">${ico("bookmark")}</button>
+        <button class="cp" data-v="${v}" aria-label="${t("copy")}">${ico("copy")}</button>
+        <button class="sh" data-v="${v}" aria-label="${t("share")}">${ico("share")}</button>
+        <span class="grow"></span>${tkHtml}</div>
     </div>`;
   }
   $view.innerHTML = html;
@@ -187,6 +270,11 @@ async function surahView(s, focus) {
     box.hidden = false; box.querySelectorAll(".note").forEach(nn => nn.classList.toggle("on", nn.dataset.r === b.dataset.r));
   });
   $view.querySelectorAll(".star").forEach(b => b.onclick = () => toggleBookmark(b, `#/quran/${s}/${b.dataset.key.split(":")[2]}`));
+  const verseText = v => [arabic?.[s - 1]?.[v - 1] || "", ...trs.map(tr => (tr.verses?.[s - 1]?.[v - 1] || "").replace(/<[^>]+>|\[[^\]]{1,4}\]/g, ""))]
+    .filter(Boolean).join("\n\n") + `\n\n— ${SURAHS[s - 1][1]} ${s}:${v}`;
+  $view.querySelectorAll(".cp").forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(verseText(+b.dataset.v)); toast(t("copied")); } catch {} });
+  $view.querySelectorAll(".sh").forEach(b => b.onclick = () => shareText(verseText(+b.dataset.v)));
+  $view.querySelectorAll(".wbw .w").forEach(b => b.onclick = () => wordSheet(wbwData, s, +b.dataset.v, +b.dataset.w, b));
   if (focus) document.getElementById("v" + focus)?.scrollIntoView({ block: "start" });
   // Remember the verse at the top of the screen, for "Continue reading"
   const seen = new IntersectionObserver(entries => {
@@ -220,9 +308,47 @@ function withNoteMarkers(text, notes, key) {
 function toggleBookmark(btn, href) {
   let bm = store.get("bookmarks", []);
   const key = btn.dataset.key;
-  if (bm.some(b => b.key === key)) { bm = bm.filter(b => b.key !== key); btn.textContent = "☆"; }
-  else { bm.unshift({ key, label: btn.dataset.label, href, at: Date.now() }); btn.textContent = "★"; }
+  if (bm.some(b => b.key === key)) { bm = bm.filter(b => b.key !== key); btn.classList.remove("on"); }
+  else { bm.unshift({ key, label: btn.dataset.label, href, at: Date.now() }); btn.classList.add("on"); }
   store.set("bookmarks", bm);
+}
+
+// small toast message
+function toast(msg) {
+  const el = Object.assign(document.createElement("div"), { textContent: msg });
+  el.style.cssText = "position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#1b2620;color:#fff;padding:8px 16px;border-radius:20px;z-index:60;font-size:14px;animation:fadeIn .2s";
+  document.body.appendChild(el); setTimeout(() => el.remove(), 1600);
+}
+async function shareText(text) {
+  const Share = plugin("Share");
+  try { if (Share) return await Share.share({ text }); if (navigator.share) return await navigator.share({ text }); await navigator.clipboard.writeText(text); toast(t("copied")); } catch {}
+}
+
+// Word sheet: meaning, root, dictionary form, how often the root occurs
+let rootIndexCache = null;
+function rootIndex(wbwData) {
+  if (rootIndexCache) return rootIndexCache;
+  const idx = new Map();
+  wbwData.v.forEach((sv, si) => sv.forEach((words, vi) => { if (!words) return;
+    for (const w of words) if (w[2] >= 0) { const set = idx.get(w[2]) || new Set(); set.add(`${si + 1}:${vi + 1}`); idx.set(w[2], set); } }));
+  return (rootIndexCache = idx);
+}
+function closeSheet() { document.querySelectorAll(".sheet,.sheet-bg").forEach(e => e.remove()); document.querySelectorAll(".wbw .w.sel").forEach(e => e.classList.remove("sel")); }
+function wordSheet(wbwData, s, v, wi, btn) {
+  closeSheet(); btn.classList.add("sel");
+  const [arw, mean, ri, li] = wbwData.v[s - 1][v - 1][wi];
+  const root = ri >= 0 ? wbwData.roots[ri] : "", lemma = li >= 0 ? wbwData.lemmas[li] : "";
+  const count = ri >= 0 ? rootIndex(wbwData).get(ri).size : 0;
+  const bg = Object.assign(document.createElement("div"), { className: "sheet-bg", onclick: closeSheet });
+  const sh = document.createElement("div"); sh.className = "sheet";
+  sh.innerHTML = `<div class="grab"></div>
+    <div class="row"><span class="ar" style="font-size:40px;color:var(--g2);line-height:1.6">${esc(arw)}</span><div class="grow" dir="ltr" style="text-align:${S.lang === "ur" ? "right" : "left"}"><b>${esc(mean)}</b></div></div>
+    ${root ? `<div class="chips" style="padding-top:8px"><span class="chip">${ico("root")} ${t("root")}: <b class="ar" style="font-size:18px">${esc([...root].join(" "))}</b></span>
+      ${lemma ? `<span class="chip">${t("dictionary")}: <span class="ar" style="font-size:18px">${esc(lemma)}</span></span>` : ""}</div>
+    <a class="card row" href="#/search/root/${encodeURIComponent(root)}" style="background:var(--soft);box-shadow:none;margin:0;text-decoration:none;color:inherit">
+      <span class="grow ${S.lang === "ur" ? "ur" : ""}">${esc(t("rootIn").replace("{n}", urNum(count)))}</span><span class="chip on">${t("see")} ›</span></a>` : ""}`;
+  document.body.append(bg, sh);
+  sh.querySelector("a")?.addEventListener("click", closeSheet);
 }
 
 /* ---------- Library (Tafseer, Ruhani Khazain, Hadith, Duas) ---------- */
@@ -368,26 +494,51 @@ async function tkSearch(q, $out) {
 }
 
 /* ---------- Prayer times ---------- */
+let ticker = null;
 function prayerView() {
   setTitle(t("prayer"));
-  const now = new Date(), tm = prayerTimes(now, S.loc.lat, S.loc.lng, S.loc.tz, S), np = nextPrayer();
+  setExtra(`<a class="pill-toggle ${S.lang === "ur" ? "" : ""}" href="#/prayer/settings" style="text-decoration:none;display:inline-flex;align-items:center">${ico("pin")} ${esc(S.loc.name.slice(0, 14))}</a>`);
+  const np = nextPrayer(), tm = np.tm, nf = S.notifyFor || {};
   $view.innerHTML = `
-    <div class="hero"><small>${esc(S.loc.name)} · ${now.toLocaleDateString(S.lang === "ur" ? "ur-PK" : "en-GB", { weekday: "long", day: "numeric", month: "long" })}</small>
-      <div class="row"><div class="big">${esc(t(np.k))}</div><div class="big" dir="ltr">${np.time}</div></div></div>
-    <div class="list times">${["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"].map(k =>
-      `<div class="item ${k === np.k ? "next" : ""}"><div class="grow">${esc(t(k))}</div><b dir="ltr">${formatTime(tm[k], S.twelve)}</b></div>`).join("")}</div>
+    <section class="ring-wrap"><div class="ring" id="ring" style="--p:${np.progress.toFixed(1)}"><div>
+      <div class="pname">${esc(t(np.k))}</div><div class="clock" id="clock"></div><div class="sub" style="color:#fff;opacity:.85">${t("left")}</div></div></div>
+      <p class="center" style="margin:10px 0 0;opacity:.9">${esc(hijri())}</p></section>
+    <div class="list times-list stagger">${["fajr", "sunrise", "dhuhr", "asr", "maghrib", "isha"].map(k => `
+      <div class="item ${k === np.k ? "next" : ""}"><div class="grow">${esc(t(k))}</div><b dir="ltr">${formatTime(tm[k], S.twelve)}</b>
+        ${k === "sunrise" ? `<span style="width:32px"></span>` : `<button class="bell ${S.notify && nf[k] !== false ? "" : "off"}" data-k="${k}" aria-label="Reminder">${ico("bell")}</button>`}</div>`).join("")}</div>
+    <p class="center" style="margin-top:14px"><a class="btn ghost" href="#/prayer/settings">${ico("gear")} ${t("method")}</a></p>`;
+  stagger($view);
+  const tick = () => {
+    const x = nextPrayer(), sec = Math.max(0, Math.round(x.left * 3600));
+    const el = document.getElementById("clock"); if (!el) { clearInterval(ticker); return; }
+    el.textContent = [Math.floor(sec / 3600), Math.floor(sec / 60) % 60, sec % 60].map(n => String(n).padStart(2, "0")).join(":");
+    document.getElementById("ring").style.setProperty("--p", x.progress.toFixed(2));
+    if (x.k !== np.k) prayerView();
+  };
+  tick(); clearInterval(ticker); ticker = setInterval(tick, 1000);
+  $view.querySelectorAll(".bell").forEach(b => b.onclick = async () => {
+    const k = b.dataset.k; S.notifyFor = { ...(S.notifyFor || {}) };
+    const on = b.classList.contains("off");
+    if (on && !S.notify) S.notify = true;
+    S.notifyFor[k] = on; save(); b.classList.toggle("off", !on);
+    await schedulePrayerReminders();
+  });
+}
+function prayerSettings() {
+  setTitle(t("prayer"));
+  $view.innerHTML = `
     <label class="field"><span>${t("city")}</span><select id="city">
       ${CITIES.map((c, i) => `<option value="${i}" ${c.name === S.loc.name ? "selected" : ""}>${esc(c.name)}</option>`).join("")}
       ${CITIES.some(c => c.name === S.loc.name) ? "" : `<option selected>${esc(S.loc.name)}</option>`}</select></label>
-    <button class="btn" id="gps">📍 ${t("useGps")}</button>
+    <button class="btn" id="gps">${ico("pin")} ${t("useGps")}</button>
     <label class="field"><span>${t("method")}</span><select id="method">
       ${Object.entries(METHODS).map(([k, m]) => `<option value="${k}" ${k === S.method ? "selected" : ""}>${esc(m.name)}</option>`).join("")}</select></label>
     <label class="field"><span>${t("asrMethod")}</span><select id="asr">
       <option value="Hanafi" ${S.asr === "Hanafi" ? "selected" : ""}>${t("hanafi")}</option>
       <option value="Standard" ${S.asr === "Standard" ? "selected" : ""}>${t("standard")}</option></select></label>`;
-  $view.querySelector("#city").onchange = e => { const c = CITIES[+e.target.value]; if (c) { S.loc = c; save(); schedulePrayerReminders(); prayerView(); } };
-  $view.querySelector("#method").onchange = e => { S.method = e.target.value; save(); schedulePrayerReminders(); prayerView(); };
-  $view.querySelector("#asr").onchange = e => { S.asr = e.target.value; save(); schedulePrayerReminders(); prayerView(); };
+  $view.querySelector("#city").onchange = e => { const c = CITIES[+e.target.value]; if (c) { S.loc = c; save(); schedulePrayerReminders(); } };
+  $view.querySelector("#method").onchange = e => { S.method = e.target.value; save(); schedulePrayerReminders(); };
+  $view.querySelector("#asr").onchange = e => { S.asr = e.target.value; save(); schedulePrayerReminders(); };
   $view.querySelector("#gps").onclick = locate;
 }
 async function locate() {
@@ -421,7 +572,7 @@ async function schedulePrayerReminders() {
         if (isNaN(tm[k])) return;
         // prayer time is in the location's time zone; convert to an absolute moment
         const at = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + (tm[k] - S.loc.tz) * 3600e3);
-        if (at > now) list.push({ id: day * 10 + i + 1, title: t(k), body: `${t("prayerTime")} · ${formatTime(tm[k], S.twelve)} · ${S.loc.name}`,
+        if (at > now && (S.notifyFor || {})[k] !== false) list.push({ id: day * 10 + i + 1, title: t(k), body: `${t("prayerTime")} · ${formatTime(tm[k], S.twelve)} · ${S.loc.name}`,
           schedule: { at, allowWhileIdle: true } });
       });
     }
@@ -546,7 +697,7 @@ async function sermonView(lang = S.lang) {
 function bookmarksView() {
   setTitle(t("bookmarks"));
   const bm = store.get("bookmarks", []);
-  $view.innerHTML = bm.length ? `<div class="list">${bm.map(b => `<a class="item" href="${b.href}"><span class="star">★</span><div class="grow">${esc(b.label)}</div></a>`).join("")}</div>`
+  $view.innerHTML = bm.length ? `<div class="list stagger">${bm.map(b => `<a class="item" href="${b.href}"><span style="color:var(--gold)">${ico("bookmark")}</span><div class="grow">${esc(b.label)}</div></a>`).join("")}</div>`
     : `<p class="center sub">${t("noBookmarks")}</p>`;
 }
 
@@ -555,38 +706,111 @@ const stripHarakat = s => s.replace(/[ؐ-ًؚ-ٰٟۖ-ۭـٴ‌‍]/g, "")
   .replace(/[أإآٱ]/g, "ا").replace(/[يىی]/g, "ی").replace(/[هةۃھ]/g, "ہ")
   .replace(/[كک]/g, "ک").replace(/ؤ/g, "و")
   .replace(/[ا]/g, "").replace(/\s+/g, " "); // alif written full or as a small (dagger) alif: ignore both
-async function searchView() {
+// Search: smart (AI) / root / topic / words / books
+const SEARCH_TABS = [["smart", "spark", "aiSearch"], ["root", "root", "root"], ["topic", "tag", "topics"], ["words", "search", "words"], ["books", "books", "books"]];
+const normRoot = x => stripHarakat(String(x || "")).replace(/\s+/g, "");
+async function searchView(mode = "smart", q0 = "") {
   setTitle(t("search"));
-  $view.innerHTML = `<input type="search" id="q" placeholder="${esc(t("searchQuran"))}" autofocus><div id="res" style="margin-top:12px"></div>`;
+  q0 = decodeURIComponent(q0 || "");
+  $view.innerHTML = `<div class="searchbox">${ico(SEARCH_TABS.find(x => x[0] === mode)?.[1] || "search")}
+      <input type="search" id="q" value="${esc(q0)}" placeholder="${esc(t(mode === "root" ? "rootHint" : mode === "smart" ? "aiHint" : "searchQuran"))}" autofocus></div>
+    <div class="chips">${SEARCH_TABS.map(([m, ic, k]) => `<a class="chip ${m === mode ? "on" : ""}" href="#/search/${m}/${encodeURIComponent(q0)}">${ico(ic)} ${t(k)}</a>`).join("")}</div>
+    <div id="res"></div>`;
   const $q = $view.querySelector("#q"), $res = $view.querySelector("#res");
+  let timer;
+  $q.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 300); };
+  $q.onkeydown = e => { if (e.key === "Enter") { clearTimeout(timer); run(); } };
+  async function run() {
+    const q = $q.value.trim();
+    history.replaceState(null, "", `#/search/${mode}/${encodeURIComponent(q)}`);
+    $view.querySelectorAll(".chips a").forEach((a, k) => a.href = `#/search/${SEARCH_TABS[k][0]}/${encodeURIComponent(q)}`);
+    if (q.length < (mode === "root" ? 2 : 2)) { $res.innerHTML = mode === "root" ? await rootSuggestions("") : ""; return; }
+    $res.innerHTML = `<p class="sub center">${t("searching")}</p>`;
+    if (mode === "root") $res.innerHTML = await rootResults(q);
+    else if (mode === "topic") $res.innerHTML = await topicResults(q);
+    else if (mode === "words") $res.innerHTML = await wordResults(q);
+    else if (mode === "books") { $res.innerHTML = await bookResults(q); const b = $res.querySelector("#tkS"); if (b) b.onclick = () => tkSearch(q, $res.querySelector("#tkRes")); }
+    else $res.innerHTML = await smartResults(q);
+    stagger($res);
+  }
+  if (q0) run(); else if (mode === "root") $res.innerHTML = await rootSuggestions("");
+}
+
+async function rootSuggestions(q) {
+  const w = await loadJSON("data/quran/wbw.json"); if (!w) return "";
+  const idx = rootIndex(w), nq = normRoot(q);
+  const roots = w.roots.map((r, i) => [r, i]).filter(([r]) => !nq || normRoot(r).startsWith(nq))
+    .sort((a, b) => (idx.get(b[1])?.size || 0) - (idx.get(a[1])?.size || 0)).slice(0, 40);
+  return `<p class="sec">${t("rootHint")}</p><div class="chips" style="flex-wrap:wrap">${roots.map(([r, i]) =>
+    `<a class="chip" href="#/search/root/${encodeURIComponent(r)}"><span class="ar" style="font-size:18px;line-height:1.4">${esc([...r].join(" "))}</span> <span class="sub">${urNum(idx.get(i)?.size || 0)}</span></a>`).join("")}</div>`;
+}
+async function rootResults(q) {
+  const w = await loadJSON("data/quran/wbw.json"); if (!w) return "";
+  const nq = normRoot(q), idx = rootIndex(w);
+  const ri = w.roots.findIndex(r => normRoot(r) === nq);
+  if (ri < 0) return `<p class="sub">${t("noResults")}</p>` + await rootSuggestions(q);
+  const verses = [...idx.get(ri)].map(k => k.split(":").map(Number)).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return `<div class="card ai-card row"><span class="ar" style="font-size:30px;color:var(--g2)">${esc([...w.roots[ri]].join(" "))}</span>
+      <span class="grow ${S.lang === "ur" ? "ur" : ""}">${esc(t("rootIn").replace("{n}", urNum(verses.length)))}</span></div>
+    <div class="list stagger">${await verseRows(verses.slice(0, 150), w.roots[ri])}</div>`;
+}
+async function topicResults(q) {
+  const tp = await loadJSON("data/quran/topics.json"); const nq = q.toLowerCase();
+  const list = (tp?.list || []).filter(x => x[1].toLowerCase().includes(nq)).slice(0, 60);
+  return list.length ? `<div class="list stagger">${list.map(x => `<a class="item" href="#/topic/${x[0]}"><span style="color:var(--g2)">${ico("tag")}</span>
+      <div class="grow" dir="ltr">${esc(x[1])}<div class="sub">${parseVerseList(x[2]).length} ${t("topicVerses")}</div></div></a>`).join("")}</div>` : `<p class="center sub">${t("noResults")}</p>`;
+}
+async function wordResults(q) {
   const arabic = await loadJSON("data/quran/ar.json");
   const meta = (await loadJSON("data/quran/index.json")) || { translations: [] };
-  const books = (await library()).sections.flatMap(sec => sec.books.map(b => ({ ...b, sec: sec.id })));
-  const trs = [];
-  for (const tr of meta.translations) { const d = await loadJSON(`data/quran/${tr.id}.json`); if (d) trs.push({ ...tr, verses: d.verses }); }
-  let timer;
-  $q.oninput = () => { clearTimeout(timer); timer = setTimeout(run, 250); };
-  function run() {
-    const q = $q.value.trim(); if (q.length < 2) { $res.innerHTML = ""; return; }
-    const hits = [], qa = stripHarakat(q), ql = q.toLowerCase();
-    if (arabic) arabic.forEach((sv, si) => sv.forEach((v, vi) => {
-      if (stripHarakat(v).includes(qa)) hits.push({ s: si + 1, v: meta.numbering === "jamaat" || !hasSeparateBismillah(si + 1) ? vi + 1 : vi + 2, text: v, cls: "ar" });
-    }));
-    for (const tr of trs) tr.verses.forEach((sv, si) => sv.forEach((v, vi) => {
-      if (v && v.replace(/<\/?(i|em|b)>/g, "").toLowerCase().includes(ql)) hits.push({ s: si + 1, v: vi + 1, text: v, cls: tr.lang === "ur" ? "ur" : "" });
-    }));
-    const norm = x => stripHarakat(String(x || "")).toLowerCase();
-    const bookHits = books.filter(b => norm(b.title_en).includes(norm(q)) || norm(b.title_ur).includes(norm(q)) || norm(t(b.sec)).includes(norm(q)));
-    const dl = downloaded();
-    const booksHtml = bookHits.length ? `<p class="sub">${t("books")}</p><div class="list" style="margin-bottom:14px">${bookHits.slice(0, 30).map(b =>
-      `<a class="item" href="${b.bundled || dl[b.id] ? `#/book/${b.id}` : `#/section/${b.sec}`}"><span>📘</span><div class="grow">
-        <div class="${S.lang === "ur" ? "ur" : ""}">${esc(S.lang === "ur" ? b.title_ur : b.title_en)}</div><div class="sub">${esc(t(b.sec))}</div></div></a>`).join("")}</div>` : "";
-    $res.innerHTML = booksHtml + `<p><button class="btn ghost" id="tkS">📖 ${t("searchTk")}</button></p><div id="tkRes"></div>`
-      + `<p class="sub">${t("quran")} · ${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.slice(0, 200).map(h =>
-      `<a class="item search-hit" href="#/quran/${h.s}/${h.v}"><div class="grow"><div class="sub">${SURAHS[h.s - 1][1]} ${h.s}:${h.v}</div>
-       <div class="${h.cls}" style="${h.cls === "ar" ? "font-size:22px" : ""}">${escItalic(h.text)}</div></div></a>`).join("")}</div>`;
-    const tkb = $res.querySelector("#tkS"); if (tkb) tkb.onclick = () => tkSearch(q, $res.querySelector("#tkRes"));
+  const hits = [], qa = stripHarakat(q), ql = q.toLowerCase(), seen = new Set();
+  arabic?.forEach((sv, si) => sv.forEach((v, vi) => { if (stripHarakat(v).includes(qa)) { hits.push([si + 1, vi + 1]); seen.add(`${si}:${vi}`); } }));
+  for (const tr of meta.translations) {
+    const d = await loadJSON(`data/quran/${tr.id}.json`);
+    d?.verses.forEach((sv, si) => sv.forEach((v, vi) => {
+      if (!seen.has(`${si}:${vi}`) && v && v.replace(/<\/?(i|em|b)>/g, "").toLowerCase().includes(ql)) { hits.push([si + 1, vi + 1]); seen.add(`${si}:${vi}`); } }));
   }
+  hits.sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  return `<p class="sec">${t("quran")} · ${urNum(hits.length)} ${t("results")}</p><div class="list stagger">${await verseRows(hits.slice(0, 150))}</div>`;
+}
+async function bookResults(q) {
+  const books = (await library()).sections.flatMap(sec => sec.books.map(b => ({ ...b, sec: sec.id })));
+  const norm = x => stripHarakat(String(x || "")).toLowerCase(), dl = downloaded();
+  const hits = books.filter(b => norm(b.title_en).includes(norm(q)) || norm(b.title_ur).includes(norm(q)) || norm(t(b.sec)).includes(norm(q)));
+  return `<p><button class="btn ghost" id="tkS">${ico("tafseer")} ${t("searchTk")}</button></p><div id="tkRes"></div>
+    ${hits.length ? `<p class="sec">${t("books")}</p><div class="list stagger">${hits.slice(0, 40).map(b =>
+      `<a class="item" href="${b.bundled || dl[b.id] ? `#/book/${b.id}` : `#/section/${b.sec}`}"><span style="color:var(--g2)">${ico("books")}</span><div class="grow">
+        <div class="${S.lang === "ur" ? "ur" : ""}">${esc(S.lang === "ur" ? b.title_ur : b.title_en)}</div><div class="sub">${esc(t(b.sec))}</div></div></a>`).join("")}</div>` : ""}`;
+}
+// Smart search without the AI model: topics + roots + words, ranked. (The on-phone AI model plugs in here.)
+async function smartResults(q) {
+  const ai = window.AhmadiyyaAI && await window.AhmadiyyaAI.search(q).catch(() => null);
+  const tp = await loadJSON("data/quran/topics.json"), w = await loadJSON("data/quran/wbw.json");
+  const terms = q.toLowerCase().split(/\s+/).filter(x => x.length > 2);
+  const topics = (tp?.list || []).map(x => [x, terms.filter(tt => x[1].toLowerCase().includes(tt)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => x);
+  const rootHit = w ? w.roots.findIndex(r => normRoot(r) === normRoot(q.replace(/\s/g, ""))) : -1;
+  let verses;
+  if (ai) verses = ai.map(r => [r.s, r.v]);
+  else {
+    const seen = new Set(), add = (list, n) => { for (const [s, v] of list) { if (verses.length >= n) break; const k = s + ":" + v; if (!seen.has(k)) { seen.add(k); verses.push([s, v]); } } };
+    verses = [];
+    for (const x of topics.slice(0, 3)) add(parseVerseList(x[2]), verses.length + 8);
+    add(await wordResultsList(q), 40);
+  }
+  return `<div class="card ai-card"><div class="row"><span style="color:var(--g2)">${ico("spark")}</span><b class="grow ${S.lang === "ur" ? "ur" : ""}">${t("aiAbout")}</b></div>
+      ${topics.length ? `<div class="chips" style="flex-wrap:wrap;padding:6px 0 0">${topics.map(x => `<a class="chip" href="#/topic/${x[0]}" dir="ltr">${ico("tag")} ${esc(x[1].slice(0, 48))}</a>`).join("")}</div>` : ""}
+      ${rootHit >= 0 ? `<a class="chip" href="#/search/root/${encodeURIComponent(w.roots[rootHit])}">${ico("root")} ${esc(w.roots[rootHit])}</a>` : ""}
+      ${!ai ? `<div class="sub" style="margin-top:6px">${t("aiOffNote")}</div>` : ""}</div>
+    <div class="list stagger">${verses.length ? await verseRows(verses) : `<p class="center sub">${t("noResults")}</p>`}</div>`;
+}
+async function wordResultsList(q) {
+  const arabic = await loadJSON("data/quran/ar.json"), d = await loadJSON("data/quran/ur-tahir.json"), e = await loadJSON("data/quran/en-sherali.json");
+  const STOP = new Set(["the", "and", "for", "about", "with", "from", "that", "this", "verses", "verse", "what", "which", "میں", "کے", "کی", "کا", "اور", "سے", "بارے", "آیات", "آیت"]);
+  const terms = stripHarakat(q).toLowerCase().split(/\s+/).filter(x => x.length > 1 && !STOP.has(x)), scored = [];
+  arabic?.forEach((sv, si) => sv.forEach((v, vi) => {
+    const txt = (stripHarakat(v) + " " + stripHarakat((d?.verses?.[si]?.[vi] || "")) + " " + (e?.verses?.[si]?.[vi] || "").replace(/<[^>]+>/g, "")).toLowerCase();
+    const n = terms.filter(tt => txt.includes(tt)).length; if (n) scored.push([n, si + 1, vi + 1]); }));
+  return scored.sort((a, b) => b[0] - a[0]).map(([, s, v]) => [s, v]);
 }
 
 async function settingsView() {
@@ -620,8 +844,11 @@ function notFound() { setTitle(""); $view.innerHTML = `<p class="center sub">404
 /* ---------- router ---------- */
 async function route() {
   if (orientHandler) { window.removeEventListener("deviceorientationabsolute", orientHandler); window.removeEventListener("deviceorientation", orientHandler); orientHandler = null; }
+  clearInterval(ticker); closeSheet(); setExtra("");
+  document.body.classList.remove("home");
+  $view.classList.remove("enter"); void $view.offsetWidth; $view.classList.add("enter");
   const parts = location.hash.replace(/^#\/?/, "").split("/").filter(Boolean);
-  const tab = { "": "home", quran: "quran", prayer: "prayer", bookmarks: "bookmarks", settings: "settings" }[parts[0] || ""];
+  const tab = { "": "home", quran: "quran", search: "search", bookmarks: "bookmarks", settings: "settings" }[parts[0] || ""];
   document.querySelectorAll("#tabbar a").forEach(a => a.classList.toggle("active", a.dataset.tab === tab));
   window.scrollTo(0, 0);
   const [a, b, c] = parts;
@@ -631,11 +858,12 @@ async function route() {
   if (a === "section") return sectionView(b);
   if (a === "book") return bookView(b, c && +c);
   if (a === "tk") return tkView(+b, c && +c);
-  if (a === "prayer") return prayerView();
+  if (a === "topic") return topicView(b);
+  if (a === "prayer") return b === "settings" ? prayerSettings() : prayerView();
   if (a === "qibla") return qiblaView();
   if (a === "sermon") return sermonView();
   if (a === "bookmarks") return bookmarksView();
-  if (a === "search") return searchView();
+  if (a === "search") return searchView(b || "smart", c || "");
   if (a === "settings") return settingsView();
   notFound();
 }
