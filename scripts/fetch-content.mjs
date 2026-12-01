@@ -76,6 +76,13 @@ async function books() {
   console.log(`Books bundled: ${(total / 1e9).toFixed(2)} GB`);
 }
 
+// Tafseer-e-Kabir as text (content/tk, made by tools/build-tk.py)
+const tkDir = path.join(root, "content", "tk");
+if (fs.existsSync(path.join(tkDir, "meta.json"))) {
+  for (const f of fs.readdirSync(tkDir)) fs.copyFileSync(path.join(tkDir, f), out(`data/tk/${f}`));
+  console.log("✓ Tafseer-e-Kabir text from content/tk");
+}
+
 // Jamaat Quran data (Arabic, translations, notes, intros) collected from alislam.org's reader, kept in content/quran/
 const jamaatDir = path.join(root, "content", "quran");
 if (fs.existsSync(path.join(jamaatDir, "index.json"))) {

@@ -116,3 +116,13 @@ button.fn { font: inherit; font-size: .7em; vertical-align: super; line-height: 
 details.intro { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; margin-bottom: 12px; }
 details.intro summary { cursor: pointer; font-weight: 600; color: var(--green-2); }
 details.intro p { margin: 8px 0; }
+
+/* Tafseer-e-Kabir */
+.tk-link { display: inline-block; margin-top: 10px; padding: 4px 12px; border-radius: 14px; background: #e7f1ec; color: var(--green-2); text-decoration: none; font-size: 14px; font-family: var(--font-ur); line-height: 2; }
+@media (prefers-color-scheme: dark) { .tk-link { background: #203a2e; color: #7fd1a7; } }
+.tk-nav { display: flex; align-items: center; gap: 10px; margin: 6px 0 12px; }
+.tk-nav .btn { font-size: 22px; padding: 2px 16px; }
+.tk-nav .btn[disabled] { opacity: .3; pointer-events: none; }
+.tk-page { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 16px 18px; font-size: 19px; line-height: 2.3; text-align: justify; }
+.tk-page p { margin: 0 0 10px; }
+.tk-page .quranic { font-size: 1.05em; color: var(--green-2); }

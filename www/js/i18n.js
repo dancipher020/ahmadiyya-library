@@ -15,7 +15,7 @@ export const STR = {
     sermonNone: "No summary saved yet. Connect to the internet to fetch it.", summaryEn: "English", summaryUr: "اردو",
     refresh: "Refresh", savedOn: "Saved", source: "Source",
     searchQuran: "Search the Quran and books", results: "results",
-    next: "Next prayer", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "English translation", juz: "Para", introduction: "Introduction to the Surah", notify: "Prayer time reminders", notifyHint: "A notification at each prayer time, works offline", notifyDenied: "Please allow notifications for this app in your phone settings.", prayerTime: "Prayer time", continueReading: "Continue reading", books: "Books",
+    next: "Next prayer", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "English translation", juz: "Para", tkName: "Tafseer-e-Kabir", vol: "Vol", page: "p.", near: "approx.", printedPage: "Open printed page (PDF)", downloadPdf: "Download the PDF edition", offlineText: "full text, works offline", pdfEditions: "PDF editions (optional download):", searchTk: "Search in Tafseer-e-Kabir", searching: "Searching…", introduction: "Introduction to the Surah", notify: "Prayer time reminders", notifyHint: "A notification at each prayer time, works offline", notifyDenied: "Please allow notifications for this app in your phone settings.", prayerTime: "Prayer time", continueReading: "Continue reading", books: "Books",
   },
   ur: {
     appName: "احمدیہ لائبریری", home: "ہوم", quran: "قرآن کریم", tafseer: "تفاسیر", "ruhani-khazain": "روحانی خزائن",
@@ -33,6 +33,6 @@ export const STR = {
     sermonNone: "ابھی کوئی خلاصہ محفوظ نہیں۔ انٹرنیٹ سے جُڑ کر حاصل کریں۔", summaryEn: "English", summaryUr: "اردو",
     refresh: "تازہ کریں", savedOn: "محفوظ شدہ", source: "ماخذ",
     searchQuran: "قرآن اور کتب میں تلاش کریں", results: "نتائج",
-    next: "اگلی نماز", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "انگریزی ترجمہ", juz: "پارہ", introduction: "تعارف سورۃ", notify: "نماز کی یاد دہانی", notifyHint: "ہر نماز کے وقت اطلاع، انٹرنیٹ کے بغیر", notifyDenied: "براہ کرم فون کی ترتیبات میں اس ایپ کے لیے اطلاعات کی اجازت دیں۔", prayerTime: "نماز کا وقت", continueReading: "تلاوت جاری رکھیں", books: "کتب",
+    next: "اگلی نماز", trUrdu: "اردو ترجمہ", trSagheer: "تفسیرِ صغیر", trEnglish: "انگریزی ترجمہ", juz: "پارہ", tkName: "تفسیر کبیر", vol: "جلد", page: "صفحہ", near: "تقریباً", printedPage: "مطبوعہ صفحہ کھولیں (PDF)", downloadPdf: "PDF ایڈیشن ڈاؤن لوڈ کریں", offlineText: "مکمل متن، آف لائن", pdfEditions: "PDF ایڈیشن (اختیاری ڈاؤن لوڈ):", searchTk: "تفسیر کبیر میں تلاش کریں", searching: "تلاش ہو رہی ہے…", introduction: "تعارف سورۃ", notify: "نماز کی یاد دہانی", notifyHint: "ہر نماز کے وقت اطلاع، انٹرنیٹ کے بغیر", notifyDenied: "براہ کرم فون کی ترتیبات میں اس ایپ کے لیے اطلاعات کی اجازت دیں۔", prayerTime: "نماز کا وقت", continueReading: "تلاوت جاری رکھیں", books: "کتب",
   },
 };

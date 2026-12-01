@@ -147,6 +147,8 @@ async function surahView(s, focus) {
   const arabic = await loadJSON("data/quran/ar.json");
   const trs = await loadTranslations();
   const intro = jamaat ? (await loadJSON("data/quran/intros.json"))?.[s - 1] : null;
+  const tkIndex = (await loadJSON("data/tk/index.json")) || {};
+  const tkMeta = (await loadJSON("data/tk/meta.json")) || [];
   const bm = store.get("bookmarks", []);
   const n = jamaatAyahCount(s);
   let html = "";
@@ -175,6 +177,8 @@ async function surahView(s, focus) {
         <button class="star" data-key="${key}" data-label="${esc(SURAHS[s - 1][1])} ${s}:${v}" aria-label="Bookmark">${marked ? "★" : "☆"}</button></div>
       <div class="ar ${isBism ? "bismillah" : ""}">${esc(arText)}${arText ? ` <span class="ayah-end">﴿${arNum(v)}﴾</span>` : ""}</div>
       ${trHtml ? `<div class="tr">${trHtml}</div>` : ""}
+      ${tkIndex[`${s}:${v}`] ? (() => { const [tv, tp, exact] = tkIndex[`${s}:${v}`]; const off = (tkMeta.find(m => m.volume === tv) || {}).offset || 0;
+        return `<a class="tk-link" href="#/tk/${tv}/${tp}">📖 ${t("tkName")} · ${t("vol")} ${urNum(tv)} · ${t("page")} ${urNum(tp - off)}${exact ? "" : ` (${t("near")})`}</a>`; })() : ""}
     </div>`;
   }
   $view.innerHTML = html;
@@ -233,7 +237,8 @@ async function sectionView(id) {
   setTitle(t(id));
   if (!sec) { $view.innerHTML = `<div class="notice">${esc(t("notYet"))}</div>`; return; }
   const dl = downloaded();
-  $view.innerHTML = `<div class="list">${sec.books.map(b => {
+  const tkHtml = id === "tafseer" ? await tkVolumes() : "";
+  $view.innerHTML = tkHtml + `<div class="list">${sec.books.map(b => {
     const title = S.lang === "ur" ? b.title_ur : b.title_en, other = S.lang === "ur" ? b.title_en : b.title_ur;
     const ready = b.bundled || dl[b.id];
     const action = ready
@@ -284,6 +289,82 @@ async function bookView(id, page) {
       app.initializedPromise.then(() => app.eventBus.on("pagechanging", e => store.set("page:" + id, e.pageNumber)));
     } catch {}
   };
+}
+
+/* ---------- Tafseer-e-Kabir (text, offline) ---------- */
+// Arabic quotations are shown in the Quran font: a word counts as Arabic when it carries
+// at least two vowel marks (ordinary Urdu has none or one, e.g. تعالیٰ)
+const HARAKA = /[ً-ْۡ]/g;
+const markArabic = html => {
+  const words = html.split(/(\s+)/); let outp = "", run = [];
+  const flush = () => { if (run.length) { const txt = run.join(""); outp += run.filter(w => w.trim()).length >= 2 ? `<span class="quranic">${txt}</span>` : txt; run = []; } };
+  for (const w of words) {
+    if (/^\s+$/.test(w)) { if (run.length) run.push(w); else outp += w; continue; }
+    if ((w.match(HARAKA) || []).length >= 2) run.push(w); else { flush(); outp += w; }
+  }
+  flush(); return outp;
+};
+// The same normalisation as stripHarakat, but remembering where each kept character came from
+function normWithMap(str) {
+  let out = "", map = [];
+  for (let i = 0; i < str.length; i++) {
+    const c = stripHarakat(str[i]);
+    if (!c) continue;
+    if (c === " " && out.endsWith(" ")) continue;
+    out += c; map.push(i);
+  }
+  return { out, map };
+}
+async function tkView(vol, page) {
+  const meta = (await loadJSON("data/tk/meta.json")) || [];
+  const m = meta.find(x => x.volume === vol);
+  setTitle(`${t("tkName")} · ${t("vol")} ${urNum(vol)}`);
+  if (!m) { $view.innerHTML = `<div class="notice">${esc(t("notYet"))}</div>`; return; }
+  const data = await loadJSON(`data/tk/v${String(vol).padStart(2, "0")}.json`);
+  const nums = Object.keys(data.pages).map(Number).sort((a, b) => a - b);
+  if (!page || !data.pages[page]) page = nums.find(n => n >= (page || 0)) || nums[0];
+  const i = nums.indexOf(page), prev = nums[i - 1], next = nums[i + 1];
+  store.set("tkLast", { vol, page });
+  const surah = [...m.surahs].reverse().find(([, p]) => p <= page);
+  const pdfReady = downloaded()[`tafseer-e-kabir-${String(vol).padStart(2, "0")}`];
+  const nav = `<div class="tk-nav">
+      <a class="btn ghost" ${prev ? `href="#/tk/${vol}/${prev}"` : "disabled"}>‹</a>
+      <span class="grow center sub">${surah ? esc(SURAHS[surah[0] - 1][1]) + " · " : ""}${t("page")} ${urNum(page - m.offset)}</span>
+      <a class="btn ghost" ${next ? `href="#/tk/${vol}/${next}"` : "disabled"}>›</a></div>`;
+  const paras = data.pages[page].split(/(?<=۔)\s*(?=حلّ لُغات|تفسیر[۔:])/).map(p => `<p>${markArabic(esc(p))}</p>`).join("");
+  $view.innerHTML = `${nav}<article class="tk-page ur">${paras}</article>${nav}
+    <p class="center"><a class="btn ghost" href="${pdfReady ? `#/book/tafseer-e-kabir-${String(vol).padStart(2, "0")}/${page}` : "#/section/tafseer"}">${pdfReady ? t("printedPage") : t("downloadPdf")}</a></p>`;
+}
+
+async function tkVolumes() {
+  const meta = (await loadJSON("data/tk/meta.json")) || [];
+  if (!meta.length) return "";
+  return `<p class="sub">${t("tkName")} — ${t("offlineText")}</p><div class="list" style="margin-bottom:14px">${meta.map(m => {
+    const first = m.surahs[0], lastS = m.surahs[m.surahs.length - 1];
+    return `<a class="item" href="#/tk/${m.volume}/${first ? first[1] : 1}"><div class="num"><span>${urNum(m.volume)}</span></div>
+      <div class="grow"><b class="ur">${t("tkName")} ${t("vol")} ${urNum(m.volume)}</b>
+      <div class="sub">${first ? `${esc(SURAHS[first[0] - 1][1])}${lastS && lastS[0] !== first[0] ? " – " + esc(SURAHS[lastS[0] - 1][1]) : ""}` : ""}</div></div>
+      <span class="badge">✓ ${t("offline")}</span></a>`; }).join("")}</div><p class="sub">${t("pdfEditions")}</p>`;
+}
+
+async function tkSearch(q, $out) {
+  const meta = (await loadJSON("data/tk/meta.json")) || [];
+  const nq = stripHarakat(q); const hits = [];
+  $out.innerHTML = `<p class="sub">${t("searching")}</p>`;
+  for (const m of meta) {
+    const d = await loadJSON(`data/tk/v${String(m.volume).padStart(2, "0")}.json`);
+    for (const [pg, txt] of Object.entries(d.pages)) {
+      if (!stripHarakat(txt).includes(nq)) continue;
+      const { out: nt, map } = normWithMap(txt), k = nt.indexOf(nq);
+      if (k >= 0) { const st = map[Math.max(0, k - 50)], en = map[Math.min(map.length - 1, k + nq.length + 70)];
+        hits.push({ vol: m.volume, page: +pg, off: m.offset, snip: txt.slice(st, en) }); }
+      if (hits.length >= 100) break;
+    }
+    if (hits.length >= 100) break;
+  }
+  $out.innerHTML = `<p class="sub">${t("tkName")} · ${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.map(h =>
+    `<a class="item" href="#/tk/${h.vol}/${h.page}"><div class="grow"><div class="sub">${t("vol")} ${urNum(h.vol)} · ${t("page")} ${urNum(h.page - h.off)}</div>
+     <div class="ur">…${esc(h.snip)}…</div></div></a>`).join("")}</div>`;
 }
 
 /* ---------- Prayer times ---------- */
@@ -500,9 +581,11 @@ async function searchView() {
     const booksHtml = bookHits.length ? `<p class="sub">${t("books")}</p><div class="list" style="margin-bottom:14px">${bookHits.slice(0, 30).map(b =>
       `<a class="item" href="${b.bundled || dl[b.id] ? `#/book/${b.id}` : `#/section/${b.sec}`}"><span>📘</span><div class="grow">
         <div class="${S.lang === "ur" ? "ur" : ""}">${esc(S.lang === "ur" ? b.title_ur : b.title_en)}</div><div class="sub">${esc(t(b.sec))}</div></div></a>`).join("")}</div>` : "";
-    $res.innerHTML = booksHtml + `<p class="sub">${t("quran")} · ${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.slice(0, 200).map(h =>
+    $res.innerHTML = booksHtml + `<p><button class="btn ghost" id="tkS">📖 ${t("searchTk")}</button></p><div id="tkRes"></div>`
+      + `<p class="sub">${t("quran")} · ${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.slice(0, 200).map(h =>
       `<a class="item search-hit" href="#/quran/${h.s}/${h.v}"><div class="grow"><div class="sub">${SURAHS[h.s - 1][1]} ${h.s}:${h.v}</div>
        <div class="${h.cls}" style="${h.cls === "ar" ? "font-size:22px" : ""}">${escItalic(h.text)}</div></div></a>`).join("")}</div>`;
+    const tkb = $res.querySelector("#tkS"); if (tkb) tkb.onclick = () => tkSearch(q, $res.querySelector("#tkRes"));
   }
 }
 
@@ -547,6 +630,7 @@ async function route() {
   if (a === "quran") return b ? surahView(+b, c && +c) : surahList();
   if (a === "section") return sectionView(b);
   if (a === "book") return bookView(b, c && +c);
+  if (a === "tk") return tkView(+b, c && +c);
   if (a === "prayer") return prayerView();
   if (a === "qibla") return qiblaView();
   if (a === "sermon") return sermonView();
