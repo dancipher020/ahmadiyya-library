@@ -9,7 +9,7 @@ async def main():
         pg = await b.new_page(viewport={"width": 390, "height": 844}, device_scale_factor=2)
         base = "http://localhost:8099/index.html"
         await pg.goto(base); await pg.wait_for_timeout(1500); await pg.screenshot(path=f"{out}/0-picker.png")
-        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en',langChosen:true}))")
+        await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en',langChosen:true,shownTr:['ur-tahir','ur-saghir','en-sherali']}))")
         for name, h in [("1-fatiha", "#/quran/1"), ("2-baqarah", "#/quran/2"), ("3-ikhlas", "#/quran/112")]:
             await pg.goto(base + h); await pg.reload(); await pg.wait_for_timeout(2500); await pg.screenshot(path=f"{out}/{name}.png")
         # extra English screens: home with continue-reading, Juz list, search, settings
@@ -24,5 +24,8 @@ async def main():
             await pg.goto(base + h); await pg.reload(); await pg.wait_for_timeout(9000 if "sermon" in name else 2500); await pg.screenshot(path=f"{out}/{name}.png")
         await pg.evaluate("localStorage.setItem('settings', JSON.stringify({lang:'en',langChosen:true}))")
         await pg.goto(base + "#/sermon"); await pg.reload(); await pg.wait_for_timeout(9000); await pg.screenshot(path=f"{out}/9-sermon-en.png")
+        await pg.goto(base + "#/quran/1"); await pg.reload(); await pg.wait_for_timeout(3000)
+        await pg.locator("button.fn").first.click(); await pg.wait_for_timeout(500); await pg.screenshot(path=f"{out}/e-note.png")
+        await pg.locator("details.intro summary").first.click(); await pg.wait_for_timeout(500); await pg.screenshot(path=f"{out}/f-intro.png")
         await b.close()
 asyncio.run(main()); srv.terminate()

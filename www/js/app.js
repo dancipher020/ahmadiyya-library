@@ -205,10 +205,12 @@ function safeHtml(html) {
   return walk(doc.body.firstChild);
 }
 // "text[4] more[5]" -> text with tappable note markers
+// keep the translators' italics (words supplied for clarity) — everything else stays plain text
+const escItalic = x => esc(x).replace(/&lt;(\/?)(i|em|b)&gt;/g, "<$1$2>");
 function withNoteMarkers(text, notes, key) {
-  if (!notes || !notes.length) return esc(text);
+  if (!notes || !notes.length) return escItalic(text);
   const refs = new Set(notes.map(n => n[0]));
-  return esc(text).replace(/\[([^\]]{1,4})\]/g, (m, r) => refs.has(r) ? `<button class="fn" data-k="${key}" data-r="${esc(r)}">${esc(r)}</button>` : m);
+  return escItalic(text).replace(/\[([^\]]{1,4})\]/g, (m, r) => refs.has(r) ? `<button class="fn" data-k="${key}" data-r="${esc(r)}">${esc(r)}</button>` : m);
 }
 
 function toggleBookmark(btn, href) {
@@ -490,7 +492,7 @@ async function searchView() {
       if (stripHarakat(v).includes(qa)) hits.push({ s: si + 1, v: meta.numbering === "jamaat" || !hasSeparateBismillah(si + 1) ? vi + 1 : vi + 2, text: v, cls: "ar" });
     }));
     for (const tr of trs) tr.verses.forEach((sv, si) => sv.forEach((v, vi) => {
-      if (v && v.toLowerCase().includes(ql)) hits.push({ s: si + 1, v: vi + 1, text: v, cls: tr.lang === "ur" ? "ur" : "" });
+      if (v && v.replace(/<\/?(i|em|b)>/g, "").toLowerCase().includes(ql)) hits.push({ s: si + 1, v: vi + 1, text: v, cls: tr.lang === "ur" ? "ur" : "" });
     }));
     const norm = x => stripHarakat(String(x || "")).toLowerCase();
     const bookHits = books.filter(b => norm(b.title_en).includes(norm(q)) || norm(b.title_ur).includes(norm(q)) || norm(t(b.sec)).includes(norm(q)));
@@ -500,7 +502,7 @@ async function searchView() {
         <div class="${S.lang === "ur" ? "ur" : ""}">${esc(S.lang === "ur" ? b.title_ur : b.title_en)}</div><div class="sub">${esc(t(b.sec))}</div></div></a>`).join("")}</div>` : "";
     $res.innerHTML = booksHtml + `<p class="sub">${t("quran")} · ${urNum(hits.length)} ${t("results")}</p><div class="list">${hits.slice(0, 200).map(h =>
       `<a class="item search-hit" href="#/quran/${h.s}/${h.v}"><div class="grow"><div class="sub">${SURAHS[h.s - 1][1]} ${h.s}:${h.v}</div>
-       <div class="${h.cls}" style="${h.cls === "ar" ? "font-size:22px" : ""}">${esc(h.text)}</div></div></a>`).join("")}</div>`;
+       <div class="${h.cls}" style="${h.cls === "ar" ? "font-size:22px" : ""}">${escItalic(h.text)}</div></div></a>`).join("")}</div>`;
   }
 }
 
