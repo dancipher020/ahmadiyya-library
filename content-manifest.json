@@ -94,8 +94,7 @@
           "title_en": "Haqiqatul Wahi (English)",
           "title_ur": "حقیقۃ الوحی (انگریزی)",
           "bundle": true,
-          "url": "",
-          "verify": true
+          "url": "https://files.alislam.cloud/pdf/Haqiqatul-Wahi.pdf"
         }
       ],
       "generate": {
@@ -117,21 +116,22 @@
       "books": [
         {
           "id": "hadiqatus-salihin",
-          "title_en": "Hadiqatus Salihin",
+          "title_en": "Hadiqatus Saliheen",
           "title_ur": "حدیقۃ الصالحین",
           "bundle": true,
-          "url": "",
-          "verify": true
-        },
-        {
-          "id": "bukhari-urdu-jamaat",
-          "title_en": "Sahih Bukhari (Jamaat translation & commentary)",
-          "title_ur": "صحیح بخاری مع ترجمہ و شرح",
-          "bundle": true,
-          "url": "",
-          "verify": true
+          "url": "https://files.alislam.cloud/urdu/pdf/Hadiqatus-Saliheen.pdf"
         }
-      ]
+      ],
+      "generate": {
+        "from": 1,
+        "to": 16,
+        "skip": [],
+        "bundle": false,
+        "url_pattern": "https://files.alislam.cloud/urdu/pdf/Bukhari-v{N}.pdf",
+        "title_en": "Sahih Bukhari Vol {N} (Jamaat translation & commentary)",
+        "title_ur": "صحیح بخاری جلد {N} — ترجمہ و شرح",
+        "id_prefix": "bukhari"
+      }
     },
     {
       "id": "duas",

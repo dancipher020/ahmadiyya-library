@@ -20,7 +20,7 @@ export function expandBooks(sec) {
         id: `${g.id_prefix || sec.id}-${NN}`,
         title_en: g.title_en.replace("{N}", n),
         title_ur: g.title_ur.replace("{N}", n.toString().replace(/\d/g, d => "۰۱۲۳۴۵۶۷۸۹"[d])),
-        bundle: g.bundle, url: g.url_pattern.replace("{NN}", NN), verify: g.verify,
+        bundle: g.bundle, url: g.url_pattern.replace("{NN}", NN).replace("{N}", String(n)), verify: g.verify,
       });
     }
     const pre = g.id_prefix || sec.id;
