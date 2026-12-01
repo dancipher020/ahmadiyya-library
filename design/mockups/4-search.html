@@ -4,13 +4,14 @@
 :root { --g1:#0b4d33; --g2:#127a50; --g3:#1aa06a; --gold:#d4a72c; --bg:#f3f6f4; --card:#fff; --ink:#1b2620; --mut:#6d7a73; --line:#e3e9e5; }
 * { box-sizing: border-box; margin: 0; padding: 0; }
 body { width: 390px; height: 844px; overflow: hidden; background: var(--bg); color: var(--ink); font: 15px/1.45 system-ui, Roboto, sans-serif; position: relative; }
-.ur { font-family: JN, serif; direction: rtl; line-height: 1.9; }
+.ur { font-family: JN, serif; direction: rtl; line-height: 1.9; font-size: 1.22em; }
+.nav .ur, .chip.ur, .sec.ur { font-size: 1.1em; }
 .ar { font-family: MN, serif; direction: rtl; }
 .ic { width: 24px; height: 24px; }
-.status { height: 26px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 12px; color: #fff; font-weight: 600; }
+.status { background: var(--g1); height: 26px; display: flex; justify-content: space-between; align-items: center; padding: 0 18px; font-size: 12px; color: #fff; font-weight: 600; }
 .hdr { background: linear-gradient(160deg, var(--g1), var(--g2)); color: #fff; padding-bottom: 18px; border-radius: 0 0 26px 26px; }
 .bar { display: flex; align-items: center; gap: 10px; padding: 8px 16px 4px; }
-.bar .t { flex: 1; font-size: 26px; }
+.bar .t { flex: 1; font-size: 30px; }
 .round { width: 38px; height: 38px; border-radius: 50%; background: rgba(255,255,255,.14); display: grid; place-items: center; color: #fff; }
 .pill { border: 1px solid rgba(255,255,255,.5); border-radius: 16px; padding: 2px 12px; font-size: 13px; }
 .prayer { margin: 10px 16px 0; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.18); border-radius: 18px; padding: 12px 16px; display: flex; align-items: center; gap: 12px; }
@@ -56,7 +57,7 @@ body { width: 390px; height: 844px; overflow: hidden; background: var(--bg); col
   background: conic-gradient(var(--gold) 0 68%, rgba(255,255,255,.18) 68% 100%); position: relative; }
 .ring::before { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: var(--g2); }
 .ring > div { position: relative; }
-.anim { position: absolute; right: 12px; top: 34px; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; padding: 3px 8px; border-radius: 8px; z-index: 9; }
+.anim { position: absolute; left: 12px; bottom: 72px; background: rgba(0,0,0,.65); color: #fff; font-size: 10px; padding: 3px 8px; border-radius: 8px; z-index: 9; }
 </style></head><body><div class="status"><span>9:41</span><span>● ● ▮</span></div><div class="hdr" style="padding-bottom:12px"><div class="bar" dir="rtl"><span class="t ur">تلاش</span></div>
       <div class="searchbox" dir="rtl"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg><span class="ur" style="color:var(--ink);font-size:16px;flex:1">مشکل میں صبر کے بارے میں آیات</span></div></div>
       <div class="wrap" style="padding-top:12px"><div class="chips" dir="rtl"><span class="chip on ur"><svg class="ic " viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg> سمارٹ تلاش</span><span class="chip ur">مادہ</span><span class="chip ur">موضوع</span><span class="chip ur">الفاظ</span><span class="chip ur">کتب</span></div>
