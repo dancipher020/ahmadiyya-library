@@ -1,0 +1,3 @@
+/* Replaced at build time with bundled Noto Nastaliq Urdu + Amiri Quran font files (offline). */
+:root { --font-ur: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
+        --font-ar: "Amiri Quran", "Amiri", "KFGQPC Uthmanic Script HAFS", "Scheherazade New", serif; }

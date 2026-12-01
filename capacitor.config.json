@@ -1,0 +1,9 @@
+{
+  "appId": "com.ahmadiyyalibrary.app",
+  "appName": "Ahmadiyya Library",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": { "enabled": true }
+  },
+  "android": { "allowMixedContent": false }
+}

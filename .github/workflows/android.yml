@@ -1,0 +1,101 @@
+name: Build Android APK
+
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_books:
+        description: "Pack the books inside the APK (large). Untick for a quick test build."
+        type: boolean
+        default: true
+  push:
+    tags: ["v*"]
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - name: Free disk space (books need several GB)
+        run: |
+          sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost /usr/local/lib/android/sdk/ndk "$AGENT_TOOLSDIRECTORY/CodeQL" || true
+          df -h /
+
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+
+      - name: Install
+        run: npm install
+
+      - name: Bundle fonts and PDF viewer (offline)
+        run: |
+          mkdir -p www/fonts www/vendor
+          cp node_modules/@fontsource/noto-nastaliq-urdu/files/*-arabic-400-normal.woff2 www/fonts/nastaliq.woff2
+          cp node_modules/@fontsource/amiri-quran/files/*-arabic-400-normal.woff2 www/fonts/amiri-quran.woff2
+          cat > www/css/fonts.css <<'EOF'
+          @font-face { font-family: "Noto Nastaliq Urdu"; src: url(../fonts/nastaliq.woff2) format("woff2"); font-display: swap; }
+          @font-face { font-family: "Amiri Quran"; src: url(../fonts/amiri-quran.woff2) format("woff2"); font-display: swap; }
+          :root { --font-ur: "Noto Nastaliq Urdu", serif; --font-ar: "Amiri Quran", serif; }
+          EOF
+          PDFJS=$(curl -s https://api.github.com/repos/mozilla/pdf.js/releases/latest | grep -o 'https://[^"]*pdfjs-[^"]*-dist.zip' | grep -v legacy | head -1)
+          curl -sL "$PDFJS" -o pdfjs.zip && unzip -q pdfjs.zip -d www/vendor/pdfjs && rm pdfjs.zip
+
+      - name: Download content
+        run: |
+          if [ "${{ github.event.inputs.bundle_books }}" = "false" ]; then node scripts/fetch-content.mjs --no-books; else node scripts/fetch-content.mjs; fi
+          node scripts/build-library.mjs
+          du -sh www
+
+      - name: Create Android project
+        run: |
+          npx cap add android
+          npx cap sync android
+          # Keep PDFs uncompressed so they open fast, allow big builds, ask for location (prayer times/Qibla)
+          sed -i 's/^android {/android {\n    androidResources { noCompress 'pdf' }/' android/app/build.gradle
+          echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
+          sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
+
+      - name: Signing key
+        env:
+          KEYSTORE_B64: ${{ secrets.KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > android/app/release.jks
+            echo "SIGNED=yes" >> $GITHUB_ENV
+          else
+            echo "::warning::No KEYSTORE_B64 secret — building a debug-signed APK. Phones can't update it in place later."
+          fi
+
+      - name: Build APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+        run: |
+          cd android
+          if [ "$SIGNED" = "yes" ]; then
+            cat >> app/build.gradle <<'EOF'
+          android {
+              signingConfigs { release { storeFile file("release.jks"); storePassword System.getenv("KEYSTORE_PASSWORD"); keyAlias "app"; keyPassword System.getenv("KEYSTORE_PASSWORD") } }
+              buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
+          }
+          EOF
+            ./gradlew assembleRelease --no-daemon
+            cp app/build/outputs/apk/release/app-release.apk ../AhmadiyyaLibrary.apk
+          else
+            ./gradlew assembleDebug --no-daemon
+            cp app/build/outputs/apk/debug/app-debug.apk ../AhmadiyyaLibrary.apk
+          fi
+          ls -lh ../AhmadiyyaLibrary.apk
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: AhmadiyyaLibrary-apk
+          path: AhmadiyyaLibrary.apk
+          compression-level: 0
+
+      - name: Attach to release (tag builds)
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v2
+        with:
+          files: AhmadiyyaLibrary.apk
