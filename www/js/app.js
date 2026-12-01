@@ -87,7 +87,7 @@ function languagePicker() {
       <p class="center sub" style="font-size:13px">You can change it any time from the button at the top.<br><span class="ur">زبان اوپر والے بٹن سے کسی بھی وقت بدلی جا سکتی ہے۔</span></p>
     </div>`;
   $view.querySelectorAll(".lang-choice").forEach(b => b.onclick = () => {
-    setLang(b.dataset.l); location.hash = "#/"; route();
+    setLang(b.dataset.l); location.hash = isNative() && !S.permsDone ? "#/permissions" : "#/"; route();
   });
 }
 
@@ -428,6 +428,7 @@ async function downloadBook(book, btn, secId) {
   const FS = plugin("Filesystem"), FT = plugin("FileTransfer");
   if (!isNative() || !FS) { alert("Downloads work inside the installed app."); return; }
   if (active[book.id]) return;
+  try { const p = await FS.checkPermissions(); if (p.publicStorage !== "granted") { const r = await FS.requestPermissions(); if (r.publicStorage !== "granted") { alert(t("storageNeeded")); return; } } } catch {}
   active[book.id] = { pct: 0, received: 0, total: 0 };
   btn.closest(".item")?.querySelector("[data-prog]")?.removeAttribute("hidden");
   btn.remove(); showProgress(book.id);
@@ -631,10 +632,20 @@ async function locate() {
 }
 
 /* ---------- Prayer reminders (local notifications, work offline) ---------- */
+// Android notification channels: "azan" plays the Azan, "reminder" uses the normal notification sound
+let channelsReady = null;
+function ensureChannels(LN) {
+  channelsReady ||= Promise.all([
+    LN.createChannel({ id: "azan", name: "Azan", description: "Azan at prayer time", importance: 5, visibility: 1, sound: "azan.mp3", vibration: true, lights: true }),
+    LN.createChannel({ id: "reminder", name: "Prayer reminder", description: "Prayer time reminder without Azan", importance: 4, visibility: 1, vibration: true }),
+  ]).catch(() => {});
+  return channelsReady;
+}
 async function schedulePrayerReminders() {
   const LN = plugin("LocalNotifications");
   if (!isNative() || !LN) return false;
   try {
+    await ensureChannels(LN);
     const pending = await LN.getPending();
     if (pending.notifications?.length) await LN.cancel({ notifications: pending.notifications.map(n => ({ id: n.id })) });
     if (!S.notify) return true;
@@ -650,7 +661,7 @@ async function schedulePrayerReminders() {
         // prayer time is in the location's time zone; convert to an absolute moment
         const at = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) + (tm[k] - S.loc.tz) * 3600e3);
         if (at > now && (S.notifyFor || {})[k] !== false) list.push({ id: day * 10 + i + 1, title: t(k), body: `${t("prayerTime")} · ${formatTime(tm[k], S.twelve)} · ${S.loc.name}`,
-          schedule: { at, allowWhileIdle: true } });
+          schedule: { at, allowWhileIdle: true }, channelId: S.azan === false ? "reminder" : "azan", sound: S.azan === false ? undefined : "azan.mp3" });
       });
     }
     if (list.length) await LN.schedule({ notifications: list });
@@ -908,6 +919,10 @@ async function settingsView() {
     <label class="item list switch-row" style="margin:12px 0">
       <span class="grow">${t("notify")}<br><span class="sub">${t("notifyHint")}</span></span>
       <input type="checkbox" class="switch" id="notify" ${S.notify ? "checked" : ""}></label>
+    <label class="item list switch-row" style="margin:12px 0">
+      <span class="grow">${t("azanSound")}<br><span class="sub">${t("azanSoundHint")}</span></span>
+      <input type="checkbox" class="switch" id="azanSw" ${S.azan !== false ? "checked" : ""}></label>
+    <p><a class="btn ghost" href="#/permissions">${ico("check")} ${t("permissions")}</a> <button class="btn ghost" id="testAzan2">${ico("play")} ${t("testAzan")}</button></p>
     <label class="field"><span>${t("arabicSize")}: ${S.arSize}px</span><input type="range" id="ars" min="20" max="44" value="${S.arSize}"></label>
     <div class="field"><span class="sub">${t("translations")}</span><div class="list">
       ${meta.translations.length ? meta.translations.map(tr => `<label class="item"><input type="checkbox" data-tr="${tr.id}" ${S.shownTr.includes(tr.id) ? "checked" : ""}>
@@ -918,12 +933,59 @@ async function settingsView() {
     const ok = await schedulePrayerReminders();
     if (S.notify && !ok && isNative()) { alert(t("notifyDenied")); }
   };
+  $view.querySelector("#azanSw").onchange = async e => { S.azan = e.target.checked; save(); await schedulePrayerReminders(); };
+  $view.querySelector("#testAzan2").onclick = testAzan;
   $view.querySelectorAll("[data-theme]").forEach(b => b.onclick = () => { S.theme = b.dataset.theme; save(); applyTheme(); settingsView(); });
   $view.querySelector("#lang").onchange = e => { setLang(e.target.value); settingsView(); };
   $view.querySelector("#ars").oninput = e => { S.arSize = +e.target.value; save(); applyChrome(); e.target.previousElementSibling.textContent = `${t("arabicSize")}: ${S.arSize}px`; };
   $view.querySelectorAll("[data-tr]").forEach(c => c.onchange = () => {
     S.shownTr = [...$view.querySelectorAll("[data-tr]:checked")].map(x => x.dataset.tr); S.trCustom = true; save();
   });
+}
+
+// One place to grant everything the app needs
+async function permissionsView() {
+  setTitle(t("permissions"));
+  const LN = plugin("LocalNotifications"), Geo = plugin("Geolocation"), FS = plugin("Filesystem");
+  const safe = async f => { try { return await f(); } catch { return null; } };
+  const st = {
+    notify: (await safe(() => LN.checkPermissions()))?.display,
+    exact: (await safe(() => LN.checkExactNotificationSetting()))?.exact_alarm,
+    location: (await safe(() => Geo.checkPermissions()))?.location,
+    storage: (await safe(() => FS.checkPermissions()))?.publicStorage,
+  };
+  const row = (k, icon, title, hint) => `<div class="item"><span style="color:var(--g2)">${ico(icon)}</span>
+      <div class="grow"><b>${t(title)}</b><div class="sub">${t(hint)}</div></div>
+      ${st[k] === "granted" ? `<span class="badge">${ico("check")}</span>` : `<button class="btn" data-perm="${k}">${t("allow")}</button>`}</div>`;
+  $view.innerHTML = `<p class="sub">${t("permIntro")}</p><div class="list stagger">
+      ${row("notify", "bell", "permNotify", "permNotifyHint")}
+      ${row("exact", "clock", "permExact", "permExactHint")}
+      ${row("location", "pin", "permLocation", "permLocationHint")}
+      ${row("storage", "download", "permStorage", "permStorageHint")}</div>
+    <p class="sub" style="margin-top:12px">${t("permBattery")}</p>
+    <p class="center"><button class="btn ghost" id="testAzan">${ico("play")} ${t("testAzan")}</button> <a class="btn" href="#/" id="permDone">${t("continue")}</a></p>`;
+  stagger($view);
+  $view.querySelectorAll("[data-perm]").forEach(b => b.onclick = async () => {
+    const k = b.dataset.perm;
+    if (k === "notify") { await safe(() => LN.requestPermissions()); S.notify = true; save(); await schedulePrayerReminders(); }
+    if (k === "exact") await safe(() => LN.changeExactNotificationSetting());
+    if (k === "location") { await safe(() => Geo.requestPermissions()); }
+    if (k === "storage") await safe(() => FS.requestPermissions());
+    setTimeout(permissionsView, 600);
+  });
+  $view.querySelector("#testAzan").onclick = testAzan;
+  $view.querySelector("#permDone").onclick = () => { S.permsDone = true; save(); };
+  document.addEventListener("visibilitychange", function again() { if (!document.hidden && location.hash === "#/permissions") { document.removeEventListener("visibilitychange", again); permissionsView(); } });
+}
+async function testAzan() {
+  const LN = plugin("LocalNotifications"); if (!LN) { alert("Works inside the installed app."); return; }
+  try {
+    const p = await LN.requestPermissions(); if (p.display !== "granted") { alert(t("notifyDenied")); return; }
+    await ensureChannels(LN);
+    await LN.schedule({ notifications: [{ id: 999, title: t("testAzan"), body: t("testAzanBody"), schedule: { at: new Date(Date.now() + 5000), allowWhileIdle: true },
+      channelId: S.azan === false ? "reminder" : "azan", sound: S.azan === false ? undefined : "azan.mp3" }] });
+    toast(t("testAzanSoon"));
+  } catch (e) { alert(String(e?.message || e)); }
 }
 
 function notFound() { setTitle(""); $view.innerHTML = `<p class="center sub">404</p>`; }
@@ -946,6 +1008,7 @@ async function route() {
   if (a === "book") return bookView(b, c && +c);
   if (a === "tk") return tkView(+b, c && +c);
   if (a === "topic") return topicView(b);
+  if (a === "permissions") return permissionsView();
   if (a === "prayer") return b === "settings" ? prayerSettings() : prayerView();
   if (a === "qibla") return qiblaView();
   if (a === "sermon") return sermonView();
