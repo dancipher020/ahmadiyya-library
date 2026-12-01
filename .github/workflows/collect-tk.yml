@@ -16,10 +16,10 @@ jobs:
           mkdir -p /tmp/tk
           UA="AhmadiyyaLibraryBuild/1.0 (+https://github.com/${{ github.repository }})"
           if [ "${{ github.event.inputs.volumes }}" = "inspect" ]; then
-            pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+            pip install -q playwright && (python -m playwright install --with-deps chromium || python -m playwright install chromium) >/dev/null
             python3 tools/inspect-library.py /tmp/tk
           else
-            pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+            pip install -q playwright && (python -m playwright install --with-deps chromium || python -m playwright install chromium) >/dev/null
             python3 tools/collect-tk.py /tmp/tk "${{ github.event.inputs.volumes }}"
           fi
       - name: Save to 'tk-data' branch

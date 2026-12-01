@@ -17,7 +17,7 @@ jobs:
           node scripts/build-library.mjs
       - name: Screenshots
         run: |
-          pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
+          pip install -q playwright && (python -m playwright install --with-deps chromium || python -m playwright install chromium) >/dev/null
           mkdir -p /tmp/shots && python tools/preview.py www /tmp/shots
           python tools/make-icon.py . /tmp/shots/icon
           python tools/render-mockups.py design/mockups /tmp/shots/mockups
