@@ -83,6 +83,13 @@ if (fs.existsSync(path.join(tkDir, "meta.json"))) {
   console.log("✓ Tafseer-e-Kabir text from content/tk");
 }
 
+// On-phone AI search data (content/ai, made by scripts/ai-embed.mjs)
+const aiDir = path.join(root, "content", "ai");
+if (fs.existsSync(path.join(aiDir, "meta.json"))) {
+  for (const f of fs.readdirSync(aiDir)) fs.copyFileSync(path.join(aiDir, f), out(`data/ai/${f}`));
+  console.log("✓ AI search data from content/ai");
+}
+
 // Jamaat Quran data (Arabic, translations, notes, intros) collected from alislam.org's reader, kept in content/quran/
 const jamaatDir = path.join(root, "content", "quran");
 if (fs.existsSync(path.join(jamaatDir, "index.json"))) {

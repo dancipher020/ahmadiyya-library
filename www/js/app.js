@@ -787,7 +787,14 @@ async function bookResults(q) {
 }
 // Smart search without the AI model: topics + roots + words, ranked. (The on-phone AI model plugs in here.)
 async function smartResults(q) {
-  const ai = window.AhmadiyyaAI && await window.AhmadiyyaAI.search(q).catch(() => null);
+  let ai = null;
+  try {
+    const AI = await import("./ai.js");
+    if (await AI.available()) {
+      const $r = document.getElementById("res"); if ($r) $r.innerHTML = `<div class="card ai-card center"><span style="color:var(--g2)">${ico("spark")}</span> <span class="${S.lang === "ur" ? "ur" : ""}">${t("aiThinking")}</span></div>`;
+      ai = (await AI.search(q, 30)).filter(r => r.score > 0.75);
+    }
+  } catch (e) { console.warn("AI search unavailable", e); ai = null; }
   const tp = await loadJSON("data/quran/topics.json"), w = await loadJSON("data/quran/wbw.json");
   const terms = q.toLowerCase().split(/\s+/).filter(x => x.length > 2);
   const topics = (tp?.list || []).map(x => [x, terms.filter(tt => x[1].toLowerCase().includes(tt)).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]).slice(0, 6).map(([x]) => x);
@@ -803,7 +810,7 @@ async function smartResults(q) {
   return `<div class="card ai-card"><div class="row"><span style="color:var(--g2)">${ico("spark")}</span><b class="grow ${S.lang === "ur" ? "ur" : ""}">${t("aiAbout")}</b></div>
       ${topics.length ? `<div class="chips" style="flex-wrap:wrap;padding:6px 0 0">${topics.map(x => `<a class="chip" href="#/topic/${x[0]}" dir="ltr">${ico("tag")} ${esc(x[1].slice(0, 48))}</a>`).join("")}</div>` : ""}
       ${rootHit >= 0 ? `<a class="chip" href="#/search/root/${encodeURIComponent(w.roots[rootHit])}">${ico("root")} ${esc(w.roots[rootHit])}</a>` : ""}
-      ${!ai ? `<div class="sub" style="margin-top:6px">${t("aiOffNote")}</div>` : ""}</div>
+      <div class="sub" style="margin-top:6px">${ai ? t("aiOnNote") : t("aiOffNote")}</div></div>
     <div class="list stagger">${verses.length ? await verseRows(verses) : `<p class="center sub">${t("noResults")}</p>`}</div>`;
 }
 async function wordResultsList(q) {

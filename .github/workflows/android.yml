@@ -27,7 +27,7 @@ jobs:
         with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: package.json }
 
       - name: Install
-        run: npm install
+        run: npm install --onnxruntime-node-install-cuda=skip
 
       - name: Bundle fonts and PDF viewer (offline)
         env:
@@ -35,6 +35,12 @@ jobs:
         run: |
           mkdir -p www/vendor
           bash scripts/get-fonts.sh
+          bash tools/get-model.sh
+          mkdir -p www/vendor/transformers; TJ=node_modules/@huggingface/transformers/dist
+          cp "$( [ -f $TJ/transformers.web.min.js ] && echo $TJ/transformers.web.min.js || echo $TJ/transformers.min.js )" www/vendor/transformers/transformers.js
+          cp $TJ/*.wasm $TJ/ort-*.mjs www/vendor/transformers/ 2>/dev/null || true
+          cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded*.wasm node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded*.mjs www/vendor/transformers/ 2>/dev/null || true
+          ls -la www/vendor/transformers | head -20
           gh release download -R mozilla/pdf.js --pattern 'pdfjs-*-dist.zip' -D /tmp/pdfjs
           # legacy build = works on older Android WebViews (Android 6-7 phones) too
           unzip -q "$(ls /tmp/pdfjs/*legacy*.zip | head -1)" -d www/vendor/pdfjs
@@ -52,7 +58,7 @@ jobs:
           npx capacitor-assets generate --android --iconBackgroundColor '#0f5132' --iconBackgroundColorDark '#0f5132' --splashBackgroundColor '#0f5132' --splashBackgroundColorDark '#0f5132' || echo "::warning::icon generation failed, using default icon"
           npx cap sync android
           # Keep PDFs uncompressed so they open fast, allow big builds, ask for location (prayer times/Qibla)
-          sed -i 's/^android {/android {\n    androidResources { noCompress "pdf" }/' android/app/build.gradle
+          sed -i 's/^android {/android {\n    androidResources { noCompress "pdf", "onnx", "bin", "wasm" }/' android/app/build.gradle
           echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
           # Every build gets a higher version number, so phones install it as an update
           sed -i -E "s/versionCode [0-9]+/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.0.${{ github.run_number }}\"/" android/app/build.gradle

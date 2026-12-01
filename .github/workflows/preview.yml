@@ -13,6 +13,13 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           bash scripts/get-fonts.sh
+          npm install --no-audit --no-fund --onnxruntime-node-install-cuda=skip
+          bash tools/get-model.sh
+          mkdir -p www/vendor/transformers; TJ=node_modules/@huggingface/transformers/dist
+          cp "$( [ -f $TJ/transformers.web.min.js ] && echo $TJ/transformers.web.min.js || echo $TJ/transformers.min.js )" www/vendor/transformers/transformers.js
+          cp $TJ/*.wasm $TJ/ort-*.mjs www/vendor/transformers/ 2>/dev/null || true
+          cp node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded*.wasm node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded*.mjs www/vendor/transformers/ 2>/dev/null || true
+          ls -la www/vendor/transformers | head -20
           node scripts/fetch-content.mjs --no-books
           node scripts/build-library.mjs
       - name: Screenshots
