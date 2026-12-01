@@ -77,3 +77,13 @@ input[type=range] { padding: 0; }
 .sermon-body p { margin: 0 0 12px; } .tabs { display: flex; gap: 8px; margin: 8px 0 12px; }
 .pdf-frame { position: fixed; inset: 0; top: calc(var(--safe-top) + 60px); bottom: calc(56px + var(--safe-bottom)); width: 100%; border: 0; background: #fff; }
 .search-hit mark { background: #ffe58a; color: inherit; }
+
+/* Jameel Noori Nastaleeq draws smaller than Latin fonts at the same size: scale Urdu up */
+.ur { font-size: 1.2em; }
+body.lang-ur #topbar h1 { font-size: 24px; line-height: 2; }
+body.lang-ur .tile b { font-size: 18px; line-height: 2; font-weight: 400; }
+body.lang-ur #tabbar b { font-size: 14px; line-height: 1.9; font-weight: 400; }
+body.lang-ur .list .item, body.lang-ur label.field > span, body.lang-ur .hero small, body.lang-ur .btn, body.lang-ur select, body.lang-ur p { font-family: var(--font-ur); font-size: 1.15em; }
+body.lang-ur .hero .big:not([dir]) { font-family: var(--font-ur); font-size: 38px; line-height: 1.6; }
+body.lang-ur .times .item .grow { font-size: 20px; }
+.verse .tr .ur { font-size: 22px; }
