@@ -40,13 +40,47 @@ for (let s = 1; s <= 114; s++) {
   intros.push({ en: i.intro_en || "", ur: i.intro_ur || "" });
 }
 
+// ---- word-by-word (meaning + Arabic root + dictionary form) aligned to the Arabic words
+const isWord = t => /[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF]/.test(t);
+const letters = t => (t.match(/[\u0621-\u064A\u066E-\u06D3\u06FA-\u06FF]/g) || []).length;
+const rootList = [], rootIdx = new Map(), lemmaList = [], lemmaIdx = new Map();
+const idx = (list, map, x) => { if (!x) return -1; if (!map.has(x)) { map.set(x, list.length); list.push(x); } return map.get(x); };
+const wbw = [], topicsById = new Map(), topicsByVerse = {};
+let aligned = 0, unaligned = 0;
+for (let s = 1; s <= 114; s++) {
+  const file = path.join(src, `${String(s).padStart(3, "0")}.json`);
+  const data = fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, "utf8")) : { verses: [] };
+  const byV = new Map(data.verses.map(v => [v.v, v]));
+  wbw.push([]);
+  for (let v = 1; v <= jamaatAyahCount(s); v++) {
+    const x = byV.get(v) || {};
+    let toks = (ar[s - 1][v - 1] || "").split(/\s+/).filter(isWord);
+    const ws = (x.words || []).filter(w => w.t);
+    if (toks.length === ws.length + 1) {            // a one-letter piece written apart (e.g. "یَ"): join it to the word before
+      const k = toks.findIndex((t, i) => i > 0 && letters(t) <= 1);
+      if (k > 0) { toks[k - 1] += " " + toks[k]; toks.splice(k, 1); }
+    }
+    if (toks.length === ws.length) {
+      aligned++;
+      wbw[s - 1].push(ws.map((w, i) => [toks[i], w.t.replace(/<[^>]+>/g, ""), idx(rootList, rootIdx, w.r), idx(lemmaList, lemmaIdx, w.h)]));
+    } else { unaligned++; wbw[s - 1].push(0); }
+    for (const tp of x.topics || []) {
+      if (!topicsById.has(tp.id)) topicsById.set(tp.id, [tp.id, tp.topic.replace(/<[^>]+>/g, "").replace(/:\s*:/g, ":"), tp.verses]);
+      (topicsByVerse[`${s}:${v}`] ||= []).push(tp.id);
+    }
+  }
+}
+
 const write = (name, obj) => { fs.writeFileSync(path.join(out, name), JSON.stringify(obj)); return fs.statSync(path.join(out, name)).size; };
-let total = write("ar.json", ar) + write("intros.json", intros);
+let total = write("ar.json", ar) + write("intros.json", intros)
+  + write("wbw.json", { roots: rootList, lemmas: lemmaList, v: wbw })
+  + write("topics.json", { list: [...topicsById.values()], byVerse: topicsByVerse });
 for (const t of TR) total += write(`${t.id}.json`, tr[t.id]);
 write("index.json", { source: "alislam.org Quran reader", numbering: "jamaat", translations: TR.map(({ id, lang, name }) => ({ id, lang, name })) });
 
 const verses = ar.reduce((a, x) => a + x.filter(Boolean).length, 0);
 console.log(`Quran data: ${verses}/6348 verses with Arabic, ${(total / 1e6).toFixed(1)} MB`);
+console.log(`  word-by-word: ${aligned} verses aligned, ${unaligned} without; ${rootList.length} roots; ${topicsById.size} topics`);
 for (const t of TR) {
   const n = tr[t.id].verses.flat().filter(Boolean).length;
   const notes = tr[t.id].notes.flat().filter(Boolean).reduce((a, x) => a + x.length, 0);
