@@ -1,9 +1,0 @@
-node_modules/
-android/
-ios/
-www/books/
-www/vendor/
-www/fonts/
-www/data/quran/
-*.jks
-*.apk

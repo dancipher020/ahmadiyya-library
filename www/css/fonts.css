@@ -1,3 +1,4 @@
-/* Replaced at build time with bundled Noto Nastaliq Urdu + Amiri Quran font files (offline). */
-:root { --font-ur: "Noto Nastaliq Urdu", "Jameel Noori Nastaleeq", "Urdu Typesetting", serif;
-        --font-ar: "Amiri Quran", "Amiri", "KFGQPC Uthmanic Script HAFS", "Scheherazade New", serif; }
+/* Bundled in the app so they work offline. */
+@font-face { font-family: "Jameel Noori Nastaleeq"; src: url(../fonts/JameelNooriNastaleeq.ttf) format("truetype"); font-display: swap; }
+@font-face { font-family: "PDMS Saleem QuranFont"; src: url(../fonts/PDMS_Saleem_QuranFont.ttf) format("truetype"); font-display: swap; }
+:root { --font-ur: "Jameel Noori Nastaleeq", serif; --font-ar: "PDMS Saleem QuranFont", serif; }

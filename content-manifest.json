@@ -1,7 +1,7 @@
 {
   "_note": "Every book the app knows about. bundle=true -> downloaded at build time and packed inside the APK. bundle=false -> 'Download' button in the app, kept offline after that. URLs marked verify=true still need checking against alislam.org.",
   "quran": {
-    "arabic": { "source": "https://tanzil.net/pub/download/index.php?quranType=uthmani&outType=txt-2&agree=true", "license": "Tanzil Quran Text (CC BY 3.0), verbatim" },
+    "arabic": { "source": "https://tanzil.net/pub/download/index.php?quranType=simple&outType=txt-2&agree=true", "license": "Tanzil Quran Text (simple, with diacritics), used verbatim" },
     "translations": [
       { "id": "ur-tahir", "lang": "ur", "name": "اردو ترجمہ — حضرت مرزا طاہر احمدؒ", "source": "alislam", "verify": true },
       { "id": "ur-saghir", "lang": "ur", "name": "تفسیرِ صغیر — حضرت مرزا بشیر الدین محمود احمدؓ", "source": "alislam", "verify": true },

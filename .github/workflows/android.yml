@@ -31,14 +31,8 @@ jobs:
 
       - name: Bundle fonts and PDF viewer (offline)
         run: |
-          mkdir -p www/fonts www/vendor
-          cp node_modules/@fontsource/noto-nastaliq-urdu/files/*-arabic-400-normal.woff2 www/fonts/nastaliq.woff2
-          cp node_modules/@fontsource/amiri-quran/files/*-arabic-400-normal.woff2 www/fonts/amiri-quran.woff2
-          cat > www/css/fonts.css <<'EOF'
-          @font-face { font-family: "Noto Nastaliq Urdu"; src: url(../fonts/nastaliq.woff2) format("woff2"); font-display: swap; }
-          @font-face { font-family: "Amiri Quran"; src: url(../fonts/amiri-quran.woff2) format("woff2"); font-display: swap; }
-          :root { --font-ur: "Noto Nastaliq Urdu", serif; --font-ar: "Amiri Quran", serif; }
-          EOF
+          mkdir -p www/vendor
+          bash scripts/get-fonts.sh
           PDFJS=$(curl -s https://api.github.com/repos/mozilla/pdf.js/releases/latest | grep -o 'https://[^"]*pdfjs-[^"]*-dist.zip' | grep -v legacy | head -1)
           curl -sL "$PDFJS" -o pdfjs.zip && unzip -q pdfjs.zip -d www/vendor/pdfjs && rm pdfjs.zip
 
@@ -53,7 +47,7 @@ jobs:
           npx cap add android
           npx cap sync android
           # Keep PDFs uncompressed so they open fast, allow big builds, ask for location (prayer times/Qibla)
-          sed -i 's/^android {/android {\n    androidResources { noCompress 'pdf' }/' android/app/build.gradle
+          sed -i 's/^android {/android {\n    androidResources { noCompress "pdf" }/' android/app/build.gradle
           echo "org.gradle.jvmargs=-Xmx6g -XX:MaxMetaspaceSize=1g" >> android/gradle.properties
           sed -i 's#</manifest>#    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />\n    <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION" />\n</manifest>#' android/app/src/main/AndroidManifest.xml
 
