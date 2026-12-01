@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - uses: actions/setup-java@v4
-        with: { distribution: temurin, java-version: 21 }
+        with: { distribution: temurin, java-version: 21, cache: gradle, cache-dependency-path: package.json }
 
       - name: Install
         run: npm install
@@ -73,6 +73,8 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
         run: |
           cd android
+          # Maven Central sometimes answers "429 Too Many Requests": retry with a pause
+          gradle_retry() { for i in 1 2 3 4; do ./gradlew "$@" --no-daemon && return 0; echo "Retry $i in $((i*60))s"; sleep $((i*60)); done; return 1; }
           if [ "$SIGNED" = "yes" ]; then
             cat >> app/build.gradle <<'EOF'
           android {
@@ -80,10 +82,10 @@ jobs:
               buildTypes { release { signingConfig signingConfigs.release; minifyEnabled false } }
           }
           EOF
-            ./gradlew assembleRelease --no-daemon
+            gradle_retry assembleRelease
             cp app/build/outputs/apk/release/app-release.apk ../AhmadiyyaLibrary.apk
           else
-            ./gradlew assembleDebug --no-daemon
+            gradle_retry assembleDebug
             cp app/build/outputs/apk/debug/app-debug.apk ../AhmadiyyaLibrary.apk
           fi
           ls -lh ../AhmadiyyaLibrary.apk
