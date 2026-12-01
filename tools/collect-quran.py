@@ -26,16 +26,17 @@ async def main():
         for s in surahs:
             await pg.goto(f"https://www.alislam.org/quran/app/{s}?options=ur,ts,en", wait_until="networkidle", timeout=120000)
             need, stall, last = jcount(s), 0, -1
-            while stall < 12:
+            # The reader shows 10 verses per page; press "Go to next page" until the surah is complete
+            while stall < 4:
                 have = sum(1 for (c, _) in verses if c == s)
                 if have >= need: break
                 stall = stall + 1 if have == last else 0; last = have
-                # scroll whichever element holds the verse list to its end, like a reader reaching the bottom
-                await pg.evaluate("""() => { const els = [document.scrollingElement, ...document.querySelectorAll('*')];
-                    for (const el of els) { if (!el) continue; const st = getComputedStyle(el).overflowY;
-                      if (el === document.scrollingElement || ((st === 'auto' || st === 'scroll') && el.scrollHeight > el.clientHeight + 50))
-                        el.scrollTop = el.scrollHeight; } }""")
-                await pg.mouse.move(600, 800); await pg.mouse.wheel(0, 3000); await pg.wait_for_timeout(1500)
+                nxt = pg.get_by_role("button", name="Go to next page").first
+                try:
+                    if await nxt.is_disabled(): break
+                    await nxt.click(timeout=15000)
+                except Exception: pass
+                await pg.wait_for_timeout(1500)
             got = sorted([v for (c, _), v in verses.items() if c == s], key=lambda v: v["v"])
             (out / f"{s:03d}.json").write_text(json.dumps({"intro": intros.get(s), "verses": got}, ensure_ascii=False))
             print(f"surah {s}: {len(got)}/{need} verses", flush=True)

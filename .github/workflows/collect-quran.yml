@@ -14,7 +14,7 @@ jobs:
       - name: Read the reader page by page
         run: |
           pip install -q playwright && python -m playwright install --with-deps chromium >/dev/null
-          if [ "${{ github.event.inputs.surahs }}" = "inspect" ]; then python tools/inspect-reader.py /tmp/q; else python tools/collect-quran.py /tmp/q "${{ github.event.inputs.surahs }}"; fi
+          python tools/collect-quran.py /tmp/q "${{ github.event.inputs.surahs }}"
       - name: Save to 'quran-data' branch
         run: |
           cd /tmp/q && git init -q -b quran-data && git add . && git -c user.name=ci -c user.email=ci@localhost commit -qm "quran data"
